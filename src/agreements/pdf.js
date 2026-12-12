@@ -1,29 +1,37 @@
-import {AGREEMENT_TITLE,AGREEMENT_VERSION,AGREEMENT_DOCUMENT_SHA256,AGREEMENT_SECTIONS} from './template.js';
+import {AGREEMENT_TITLE,AGREEMENT_VERSION,AGREEMENT_DOCUMENT_SHA256,AGREEMENT_SOURCE_TEXT} from './template.js';
 
-const esc=s=>String(s??'').replace(/([\\()])/g,'\\$1').replace(/[^\x20-\x7E]/g,'?');
-function wrap(text,max=88){const words=String(text||'').split(/\s+/).filter(Boolean),lines=[];let line='';for(const w of words){const next=line?`${line} ${w}`:w;if(next.length>max&&line){lines.push(line);line=w;}else line=next;}if(line)lines.push(line);return lines.length?lines:[''];}
-function addTextOps(ops,text,{x=50,y,size=10,leading=14,bold=false}={}){const font=bold?'F2':'F1';const lines=wrap(text,size>=14?70:92);ops.push('BT',`/${font} ${size} Tf`,`${x} ${y} Td`);lines.forEach((l,i)=>{if(i)ops.push(`0 -${leading} Td`);ops.push(`(${esc(l)}) Tj`);});ops.push('ET');return y-lines.length*leading;}
-function addSignatureOps(ops,signature,{x=70,y=105,w=220,h=70}={}){if(!signature?.strokes?.length)return;ops.push('q','1.5 w','0.15 0.15 0.15 RG');for(const stroke of signature.strokes){if(stroke.length<2)continue;const first=stroke[0];ops.push(`${(x+first.x*w).toFixed(2)} ${(y+(1-first.y)*h).toFixed(2)} m`);for(const p of stroke.slice(1))ops.push(`${(x+p.x*w).toFixed(2)} ${(y+(1-p.y)*h).toFixed(2)} l`);ops.push('S');}ops.push('Q');}
-function buildPdf(pages){const objs=[];const add=s=>(objs.push(s),objs.length);const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');const pageRefs=[];const streams=[];for(const content of pages){streams.push(add(`<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`));pageRefs.push(null);}const pagesObjIndex=objs.length+streams.length+1;for(let i=0;i<streams.length;i++){pageRefs[i]=add(`<< /Type /Page /Parent ${pagesObjIndex} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /MediaBox [0 0 595 842] /Contents ${streams[i]} 0 R >>`);}const pagesObj=add(`<< /Type /Pages /Kids [${pageRefs.map(x=>`${x} 0 R`).join(' ')}] /Count ${pageRefs.length} >>`);const catalog=add(`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`);let pdf='%PDF-1.4\n';const off=[0];objs.forEach((o,i)=>{off.push(Buffer.byteLength(pdf));pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;});const x=Buffer.byteLength(pdf);pdf+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.slice(1).map(o=>`${String(o).padStart(10,'0')} 00000 n \n`).join('')+`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R >>\nstartxref\n${x}\n%%EOF`;return Buffer.from(pdf);}
+// Helvetica/WinAnsi helpers. The agreement contains a few typographic characters from
+// the published document; these are mapped to WinAnsi octal escapes so they render reliably.
+const WINANSI=new Map([
+  ['’','\\222'],['‘','\\221'],['“','\\223'],['”','\\224'],['–','\\226'],['—','\\227'],['●','\\225'],['…','\\205']
+]);
+const esc=s=>{
+  const base=String(s??'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  return base.split('').map(ch=>WINANSI.get(ch)??(/[\x20-\x7E]/.test(ch)?ch:'?')).join('');
+};
+function wrap(text,max=91){const words=String(text||'').split(/\s+/).filter(Boolean),lines=[];let line='';for(const w of words){const next=line?`${line} ${w}`:w;if(next.length>max&&line){lines.push(line);line=w;}else line=next;}if(line)lines.push(line);return lines.length?lines:[''];}
+function buildPdf(pages){const objs=[];const add=s=>(objs.push(s),objs.length);const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');const streams=pages.map(c=>add(`<< /Length ${Buffer.byteLength(c)} >>\nstream\n${c}\nendstream`));const pageNos=[];const pagesNo=2+streams.length+pages.length+1;for(const st of streams)pageNos.push(add(`<< /Type /Page /Parent ${pagesNo} 0 R /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /MediaBox [0 0 595 842] /Contents ${st} 0 R >>`));const pagesObj=add(`<< /Type /Pages /Kids [${pageNos.map(x=>`${x} 0 R`).join(' ')}] /Count ${pageNos.length} >>`);const catalog=add(`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`);let pdf='%PDF-1.4\n';const offs=[0];objs.forEach((o,i)=>{offs.push(Buffer.byteLength(pdf));pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;});const x=Buffer.byteLength(pdf);pdf+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.slice(1).map(o=>`${String(o).padStart(10,'0')} 00000 n \n`).join('')+`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R >>\nstartxref\n${x}\n%%EOF`;return Buffer.from(pdf);}
 
 export function generateSignedAgreementPdf({details,signature,signedAt,evidenceSha256,agreementId}){
-  const pages=[];let ops=[],y=790;const flush=()=>{pages.push(ops.join('\n'));ops=[];y=790;};
-  const ensure=(needed=70)=>{if(y<needed)flush();};
-  y=addTextOps(ops,AGREEMENT_TITLE,{x:48,y,size:18,leading:22,bold:true});
-  y=addTextOps(ops,`Agreement ID: ${agreementId}`,{x:48,y:y-8,size:9,leading:12});
-  y=addTextOps(ops,`Version: ${AGREEMENT_VERSION}  |  Document SHA-256: ${AGREEMENT_DOCUMENT_SHA256}`,{x:48,y:y-2,size:8,leading:11});
-  for(const section of AGREEMENT_SECTIONS){ensure(120);y=addTextOps(ops,section.heading,{x:48,y:y-10,size:12,leading:16,bold:true});for(const p of section.paragraphs||[]){ensure(100);y=addTextOps(ops,p,{x:48,y:y-3,size:9.5,leading:13});}for(const b of section.bullets||[]){ensure(90);y=addTextOps(ops,`• ${b}`,{x:62,y:y-2,size:9.2,leading:13});}}
-  ensure(360);y=addTextOps(ops,'Selected client details',{x:48,y:y-15,size:12,leading:16,bold:true});
-  const rows=[['Parent / Guardian',`${details.parentName} ${details.parentSurname}`],['Email',details.email],['Cell number',details.cellNumber],['Child',`${details.childName} ${details.childSurname}`],['School',details.school],['Grade',details.grade],['Selected package',details.packageName||'Not specified'],['Subjects',details.subjects||'Not specified'],['Resource option',details.resourceOption||'Not specified'],['Tutoring preference',(details.tutoringPreferences||[]).join(', ')||'Not specified']];
-  for(const [k,v] of rows){ensure(60);y=addTextOps(ops,`${k}: ${v}`,{x:48,y:y-3,size:9.5,leading:13});}
-  ensure(250);y=addTextOps(ops,'Electronic acceptance',{x:48,y:y-14,size:12,leading:16,bold:true});
-  y=addTextOps(ops,`I, ${details.parentName} ${details.parentSurname}, acknowledge that I have read and agree to the Target Tutors 2026 terms and conditions shown in this document.`,{x:48,y:y-4,size:9.5,leading:13});
-  y=addTextOps(ops,`Signed at: ${new Date(signedAt).toISOString()}`,{x:48,y:y-4,size:9.5,leading:13});
-  y=addTextOps(ops,`Signature evidence SHA-256: ${evidenceSha256}`,{x:48,y:y-4,size:8,leading:11});
-  y=addTextOps(ops,'Signature:',{x:48,y:y-10,size:10,leading:13,bold:true});
-  addSignatureOps(ops,signature,{x:60,y:65,w:250,h:80});
-  ops.push('0.7 w','0.6 0.6 0.6 RG','55 60 m','330 60 l','S');
-  y=48; y=addTextOps(ops,`${details.parentName} ${details.parentSurname}`,{x:60,y,size:8.5,leading:11});
-  flush();
+  const C={charcoal:'0.14 0.14 0.16',muted:'0.42 0.42 0.46',red:'0.68 0.15 0.12',light:'0.965 0.956 0.952',line:'0.88 0.86 0.85',white:'1 1 1',green:'0.16 0.43 0.22'};
+  const pages=[];let ops=[],y=0,pageNo=0;
+  const txt=(x,yy,text,{size=9.2,bold=false,color=C.charcoal}={})=>ops.push('BT',`${color} rg`,`/${bold?'F2':'F1'} ${size} Tf`,`${x} ${yy} Td`,`(${esc(text)}) Tj`,'ET');
+  const rect=(x,yy,w,h,{fill=null,stroke=null,width=1}={})=>{if(fill)ops.push(`${fill} rg`,`${x} ${yy} ${w} ${h} re f`);if(stroke)ops.push(`${stroke} RG`,`${width} w`,`${x} ${yy} ${w} ${h} re S`);};
+  const line=(x1,y1,x2,y2,color=C.line,width=.8)=>ops.push(`${color} RG`,`${width} w`,`${x1} ${y1} m ${x2} ${y2} l S`);
+  const header=()=>{pageNo++;ops=[];rect(0,0,595,842,{fill:C.white});txt(48,808,'TARGET',{size:11,bold:true});txt(95,808,'TUTORS',{size:11,bold:true,color:C.red});txt(48,785,AGREEMENT_TITLE,{size:18,bold:true});txt(48,765,`Signed agreement | Version ${AGREEMENT_VERSION}`,{size:8.5,color:C.muted});line(48,752,547,752,C.red,1.6);y=730;};
+  const footer=()=>{line(48,45,547,45,C.line,.7);txt(48,29,`Original signed record | Agreement ID ${agreementId}`,{size:7.2,color:C.muted});txt(48,18,`Document fingerprint: ${AGREEMENT_DOCUMENT_SHA256}`,{size:6.4,color:C.muted});txt(508,29,`Page ${pageNo}`,{size:7.2,color:C.muted});};
+  const flush=()=>{footer();pages.push(ops.join('\n'));header();};
+  const ensure=n=>{if(y-n<68)flush();};
+  const paragraph=text=>{const bullet=String(text).startsWith('● ');const numbered=/^(?:\d+\.|[abc]\))\s/.test(String(text));const heading=/^(?:Fees for Resources|WHO ARE WE\?|Subjects we offer tutoring in:|Online Tutoring Option:|Tutoring preferences|I agree to the following terms and conditions stipulated below:)$/.test(String(text));const label=/^(?:1\. Scheduling Lessons:|2\. Admin Fee:|3\. Resources:|4\. Packages:|1\. Scheduling of Lessons:|2\. Tutor Responsibilities:|3\. Student\/Parent responsibilities:|4\. Payment Information:|3 Discounts:)/.test(String(text));const lines=wrap(text,bullet?82:91);const lead=12.5;ensure(lines.length*lead+(heading||label?18:8));if(heading){txt(48,y,text,{size:11.5,bold:true,color:C.red});y-=20;return;}if(label){for(let i=0;i<lines.length;i++){txt(i===0?48:48,y,lines[i],{size:9.5,bold:i===0});y-=lead;}y-=5;return;}for(const l of lines){txt(bullet?62:48,y,l,{size:9.1});y-=lead;}y-=numbered?2:5;};
+  header();
+  for(const block of AGREEMENT_SOURCE_TEXT.split(/\n\n+/)){const trimmed=block.trim();if(!trimmed)continue;for(const lineText of trimmed.split(/\n/)){paragraph(lineText.trim());}}
+  // Electronic completion record is deliberately separate from the verbatim agreement body.
+  ensure(420);rect(48,y-24,499,30,{fill:C.light});rect(48,y-24,4,30,{fill:C.red});txt(62,y-14,'Electronic completion record',{size:11.5,bold:true});y-=42;
+  const rows=[['Parent / Guardian',`${details.parentName} ${details.parentSurname}`],['Email',details.email],['Cell number',details.cellNumber],['Child',`${details.childName} ${details.childSurname}`],['School',details.school],['Grade',details.grade||'Not specified'],['Selected package',details.packageName||'Not specified'],['Subjects',details.subjects||'Not specified'],['Resource option',details.resourceOption||'Not specified'],['Tutoring preference',(details.tutoringPreferences||[]).join(', ')||'Not specified']];
+  for(const [k,v] of rows){ensure(42);txt(58,y,k,{size:8.2,bold:true,color:C.muted});for(const [i,l] of wrap(v,58).entries())txt(190,y-i*11,l,{size:8.8});y-=Math.max(24,wrap(v,58).length*11+7);line(58,y+5,537,y+5,C.line,.45);}
+  ensure(250);txt(48,y-6,'Electronic acceptance',{size:11.5,bold:true,color:C.red});y-=27;for(const l of wrap(`I, ${details.parentName} ${details.parentSurname}, acknowledge and agree to the terms and conditions stated above.`,86)){txt(48,y,l,{size:9.2});y-=12.5;}y-=3;txt(48,y,`Signed at: ${new Date(signedAt).toISOString()}`,{size:8.5,color:C.muted});y-=14;txt(48,y,`Signature evidence SHA-256: ${evidenceSha256}`,{size:7.2,color:C.muted});y-=24;txt(48,y,'Signature:',{size:9,bold:true});y-=10;
+  // Signature strokes are flattened into the page content (no AcroForm/fillable fields).
+  const sx=62,sy=Math.max(82,y-92),sw=250,sh=72;ops.push('q','1.5 w','0.14 0.14 0.16 RG');for(const stroke of signature?.strokes||[]){if(stroke.length<2)continue;const first=stroke[0];ops.push(`${(sx+first.x*sw).toFixed(2)} ${(sy+(1-first.y)*sh).toFixed(2)} m`);for(const p of stroke.slice(1))ops.push(`${(sx+p.x*sw).toFixed(2)} ${(sy+(1-p.y)*sh).toFixed(2)} l`);ops.push('S');}ops.push('Q');line(58,sy-6,335,sy-6,C.line,.8);txt(62,sy-20,`${details.parentName} ${details.parentSurname}`,{size:8.4,color:C.muted});txt(350,sy+34,'FLATTENED SIGNED RECORD',{size:8,bold:true,color:C.green});txt(350,sy+19,'No interactive form fields',{size:7.5,color:C.muted});
+  footer();pages.push(ops.join('\n'));
   return buildPdf(pages);
 }

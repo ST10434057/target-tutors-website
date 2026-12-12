@@ -4,3 +4,13 @@ async function withApp(fn){const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tt-
 test('website serves public site with no portal entry points',()=>withApp(async({base})=>{let r=await fetch(base+'/');assert.equal(r.status,200);const home=await r.text();assert.match(home,/Target Tutors/i);assert.doesNotMatch(home,/Client Portal/i);assert.doesNotMatch(home,/href=[\"']\/portal\/?[\"']/i);for(const route of ['/portal/','/client/','/tutor/','/student/','/hq/']){r=await fetch(base+route);assert.equal(r.status,404);}}));
 test('website serves electronic agreement and produces signed PDF',()=>withApp(async({base,store})=>{let r=await fetch(base+'/agreement.html');assert.equal(r.status,200);assert.match(await r.text(),/Draw your signature/i);const body={parentName:'Jane',parentSurname:'Parent',email:'jane@example.com',cellNumber:'0712345678',childName:'Alex',childSurname:'Parent',school:'Example School',grade:'Grade 8',typedName:'Jane Parent',accepted:true,signature:sig()};r=await fetch(base+'/api/public/agreements/sign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,201);const j=await r.json();assert.ok(j.downloadUrl);assert.equal(store.websiteAgreements.length,1);r=await fetch(base+j.downloadUrl);assert.equal(r.status,200);assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0,5).toString(),'%PDF-');}));
 test('website does not expose portal auth API',()=>withApp(async({base})=>{const r=await fetch(base+'/api/session');assert.equal(r.status,404);}));
+
+test('published 2026 agreement wording is served verbatim and student application points to signing next step',()=>withApp(async({base})=>{
+  let r=await fetch(base+'/api/public/agreement-template');assert.equal(r.status,200);const t=await r.json();
+  assert.match(t.sourceText,/Packages may compromise of multiple subjects and tutors\./);
+  assert.match(t.sourceText,/Students will bring these binded packs to every lesson\./);
+  assert.match(t.sourceText,/0wner Target Tutors Pty \(Ltd\)/);
+  assert.match(t.sourceText,/Please e-mail the completed form to admin@targettutors\.co\.za/);
+  r=await fetch(base+'/api/student-application',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({student_name:'Alex',student_surname:'Parent',parent_name:'Jane',parent_surname:'Parent',parent_email:'jane@example.com',parent_cell:'0712345678',current_school:'Example School',current_grade:'Grade 8',package_required:'High School Package 1',subjects:['Mathematics'],mode_tuition:'Online',location:'Online'})});
+  assert.equal(r.status,201);const j=await r.json();assert.equal(j.nextStep?.type,'agreement');assert.equal(j.nextStep?.url,'/agreement.html');
+}));

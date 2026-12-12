@@ -10,8 +10,13 @@ export async function createAgreementMailerFromEnv(env=process.env){
   const adminEmail=env.AGREEMENT_ADMIN_EMAIL||'admin@targettutors.co.za';
   return async({clientEmail,parentName,childName,pdf,filename})=>{
     const subject=`Signed Target Tutors 2026 Agreement - ${childName}`;
-    const text=`Dear ${parentName},\n\nThank you for completing the Target Tutors 2026 Parent and Student Agreement. Your signed copy is attached for your records.\n\nA copy has also been sent to Target Tutors administration.\n\nKind regards\nTarget Tutors`;
-    await transport.sendMail({from:env.SMTP_FROM,to:clientEmail,cc:adminEmail,subject,text,attachments:[{filename,content:pdf,contentType:'application/pdf'}]});
+    const attachment={filename,content:pdf,contentType:'application/pdf'};
+    const adminText=`A new Target Tutors 2026 Parent and Student Agreement has been electronically signed.\n\nParent / Guardian: ${parentName}\nLearner: ${childName}\nClient email: ${clientEmail}\n\nThe flattened, tamper-evident signed PDF is attached for Target Tutors records.`;
+    // Send the business copy independently first so an invalid client mailbox cannot prevent
+    // Target Tutors administration from receiving the signed record.
+    await transport.sendMail({from:env.SMTP_FROM,to:adminEmail,subject:`OWNER COPY - ${subject}`,text:adminText,attachments:[attachment]});
+    const text=`Dear ${parentName},\n\nThank you for completing the Target Tutors 2026 Parent and Student Agreement. Your signed copy is attached for your records.\n\nA separate copy has been sent to Target Tutors administration.\n\nKind regards\nTarget Tutors`;
+    await transport.sendMail({from:env.SMTP_FROM,to:clientEmail,subject,text,attachments:[attachment]});
   };
 }
 

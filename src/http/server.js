@@ -12,7 +12,7 @@ import { MariaDbStore } from '../store/mariadb.js';
 import { createBusinessRouter } from './business-routes.js';
 import { createSmtpSenderFromEnv, createAgreementMailerFromEnv } from '../notifications/smtp.js';
 import { createSignedPublicAgreement } from '../agreements/public-service.js';
-import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256 } from '../agreements/template.js';
+import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256, AGREEMENT_SOURCE_TEXT } from '../agreements/template.js';
 import { readProtectedDocument } from '../documents/storage.js';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +61,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
       setBaseHeaders(res,production,frameAncestors); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
       if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.0'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
-      if(req.method==='GET'&&pathname==='/api/public/agreement-template')return json(res,200,{version:AGREEMENT_VERSION,documentSha256:AGREEMENT_DOCUMENT_SHA256,title:'Target Tutors Parent and Student Agreement 2026'});
+      if(req.method==='GET'&&pathname==='/api/public/agreement-template')return json(res,200,{version:AGREEMENT_VERSION,documentSha256:AGREEMENT_DOCUMENT_SHA256,title:'Target Tutors Parent and Student Agreement 2026',sourceText:AGREEMENT_SOURCE_TEXT});
       if(req.method==='POST'&&pathname==='/api/public/agreements/sign'){
         const lim=publicLimiter.hit(`agreement:${clientKey(req)}`);if(!lim.allowed)return json(res,429,{error:'too_many_attempts'},{'retry-after':String(Math.ceil(lim.retryAfterMs/1000))});
         if(!isSameOrigin(req,base))return json(res,403,{error:'origin'});
