@@ -13,7 +13,7 @@ import { createSignedPublicAgreement } from '../agreements/public-service.js';
 import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256, AGREEMENT_SOURCE_TEXT } from '../agreements/template.js';
 import { readProtectedDocument } from '../documents/storage.js';
 
-const VERSION = '6.0.18';
+const VERSION = '6.0.19';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.resolve(here, '../../public');
 const siteRoot = path.join(publicRoot, 'site');
@@ -222,6 +222,38 @@ export async function createWebsiteApp({ env = process.env, store } = {}) {
       if (isRead && rootPublicFiles.has(pathname)) {
         const longCache = pathname.endsWith('.png') || pathname.endsWith('.ico');
         return sendFile(res, path.join(siteRoot, rootPublicFiles.get(pathname)), { cache: longCache ? 'public, max-age=604800' : 'public, max-age=3600', head });
+      }
+
+      // Permanent redirects for URLs from the previous ASP website.
+      // Google and old bookmarks can keep these URLs for a while after migration;
+      // redirecting them preserves SEO signals and prevents visitors landing on a 404.
+      const legacyPageRedirects = new Map([
+        ['/index.asp', '/'],
+        ['/target-tutors-jhb', '/about.html'],
+        ['/target-tutors-jhb.asp', '/about.html'],
+        ['/targettutors-fees', '/packages.html'],
+        ['/targettutors-fees.asp', '/packages.html'],
+        ['/targettutors-how', '/how-it-works.html'],
+        ['/targettutors-how.asp', '/how-it-works.html'],
+        ['/targettutors-resources', '/resources.html'],
+        ['/targettutors-resources.asp', '/resources.html'],
+        ['/targettutors-signup', '/student-application.html'],
+        ['/targettutors-signup.asp', '/student-application.html'],
+        ['/targettutors-tutors', '/tutors.html'],
+        ['/targettutors-tutors.asp', '/tutors.html'],
+        ['/targettutors-enquiry', '/contact.html'],
+        ['/targettutors-enquiry.asp', '/contact.html'],
+        ['/tutor-application-jhb', '/become-a-tutor.html'],
+        ['/tutor-application-jhb.asp', '/become-a-tutor.html'],
+        ['/TMStuApp.htm', '/student-application.html'],
+        ['/tmstuapp.htm', '/student-application.html'],
+        ['/TMTutorApp.htm', '/become-a-tutor.html'],
+        ['/tmtutorapp.htm', '/become-a-tutor.html'],
+        ['/thankyou.asp', '/contact.html'],
+        ['/thankyou-tutor.asp', '/become-a-tutor.html']
+      ]);
+      if (isRead && legacyPageRedirects.has(pathname)) {
+        return redirect(res, legacyPageRedirects.get(pathname), 301);
       }
 
       // Public website. Keep /index.html as a compatibility redirect so stale/cached links never break Home.

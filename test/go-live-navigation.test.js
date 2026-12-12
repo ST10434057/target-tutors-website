@@ -33,7 +33,10 @@ test('all public website navigation links and static assets resolve',()=>withWeb
   const assets=new Set();
   for(const name of pages){
     const html=await fs.readFile(new URL(name,siteDir),'utf8');
-    for(const ref of localRefs(html,'href')){if(ref.startsWith('/assets/'))assets.add(ref);else if(!ref.startsWith('/api/'))hrefs.add(ref);}
+    for(const ref of localRefs(html,'href')){
+      if(ref.startsWith('/assets/') || /\.(?:png|ico|webmanifest)$/i.test(ref)) assets.add(ref);
+      else if(!ref.startsWith('/api/')) hrefs.add(ref);
+    }
     for(const ref of localRefs(html,'src')) assets.add(ref);
   }
   for(const ref of [...hrefs].sort()){
