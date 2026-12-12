@@ -25,8 +25,14 @@ function sendFile(res,file,cache='no-cache'){
 }
 
 export async function createApp({env=process.env,store,mfaSender}={}){
-  const production=env.NODE_ENV==='production'; const base=env.APP_BASE_URL||'http://127.0.0.1:3000';
-  if(!mfaSender)mfaSender=production?await createSmtpSenderFromEnv(env):async()=>{};
+  const production=env.NODE_ENV==='production'; const preview=String(env.PREVIEW_MODE||'false').toLowerCase()==='true'; const base=env.APP_BASE_URL||'http://127.0.0.1:3000';
+  if(!mfaSender){
+    const smtpKeys=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'];
+    const smtpReady=smtpKeys.every(k=>String(env[k]||'').trim());
+    if(smtpReady)mfaSender=await createSmtpSenderFromEnv(env);
+    else if(production&&!preview)throw new Error(`missing_${smtpKeys.find(k=>!String(env[k]||'').trim())||'SMTP_CONFIG'}`);
+    else mfaSender=async()=>{};
+  }
   const db=store || (env.DB_DRIVER==='mariadb'?await MariaDbStore.fromEnv(env):new MemoryStore());
   const loginLimiter=new SlidingWindowLimiter({windowMs:15*60*1000,max:10});
   const mfaLimiter=new SlidingWindowLimiter({windowMs:10*60*1000,max:8});
@@ -55,7 +61,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
         const b=await readJson(req,{limit:16*1024});const user=await db.findUserByEmail(b.email);if(!user||user.status!=='active'||!passwordVerify(String(b.password||''),user.passwordHash))return json(res,401,{error:'invalid_credentials'});
         const {token,csrf,record}=createSessionRecord({userId:user.id,role:user.role,trusted:!!b.trustDevice});await db.saveSession(record);await db.addAudit({actorUserId:user.id,action:'auth.login.password',entityType:'session',entityId:record.idHash.slice(0,16)});
         const cookies=[sessionCookie(token,user.role,{secure:production,trusted:record.trusted}),csrfCookie(csrf,user.role,{secure:production,trusted:record.trusted})];
-        if(user.role==='hq'){const {code,record:challenge}=createMfaChallenge({userId:user.id});mfaBySession.set(record.idHash,challenge);await mfaSender({to:user.email,code});return json(res,202,{mfaRequired:true},{'set-cookie':cookies});}
+        if(user.role==='hq'){const {code,record:challenge}=createMfaChallenge({userId:user.id});mfaBySession.set(record.idHash,challenge);await mfaSender({to:user.email,code});const payload={mfaRequired:true};if(preview&&!String(env.SMTP_HOST||'').trim())payload.previewMfaCode=code;return json(res,202,payload,{'set-cookie':cookies});}
         return json(res,200,{ok:true,role:user.role,csrfToken:csrf},{'set-cookie':cookies});
       }
       if(req.method==='POST'&&u.pathname==='/api/auth/mfa'){
