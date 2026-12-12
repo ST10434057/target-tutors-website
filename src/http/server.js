@@ -49,7 +49,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const server=http.createServer(async(req,res)=>{
     try{
       setBaseHeaders(res,production); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
-      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'5.0.0'});
+      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'5.0.1'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
 
       // Public Target Tutors website.
