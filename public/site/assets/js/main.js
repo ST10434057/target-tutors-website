@@ -17,6 +17,12 @@ function formToObject(form){
       out[cleanKey].push(value);
     }else out[cleanKey]=key.endsWith('[]')?[value]:value;
   }
+  form.querySelectorAll('select[data-other-select]').forEach(select=>{
+    if(select.value==='__other__'){
+      const manual=form.querySelector(`[data-other-for="${CSS.escape(select.name)}"]`);
+      out[select.name]=manual?.value?.trim()||'Other';
+    }
+  });
   return out;
 }
 
@@ -38,3 +44,22 @@ document.querySelectorAll('form[data-ajax]').forEach(form=>{
     }finally{if(btn)btn.disabled=false;}
   });
 });
+
+// Manual fallback for dropdowns
+function syncManualDropdown(select){
+  const field=select.name;
+  const manual=document.querySelector(`[data-other-for="${CSS.escape(field)}"]`);
+  if(!manual)return;
+  const show=select.value==='__other__';
+  manual.hidden=!show;
+  manual.required=show&&select.required;
+  if(show)manual.setAttribute('aria-label',`Manual entry for ${field.replaceAll('_',' ')}`);
+  else manual.value='';
+}
+document.querySelectorAll('select[data-other-select]').forEach(select=>{
+  syncManualDropdown(select);
+  select.addEventListener('change',()=>syncManualDropdown(select));
+});
+document.querySelectorAll('form[data-ajax]').forEach(form=>form.addEventListener('reset',()=>{
+  setTimeout(()=>form.querySelectorAll('select[data-other-select]').forEach(syncManualDropdown),0);
+}));

@@ -90,3 +90,4 @@ table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:13px 15p
 .status-success{color:#28754b}.status-error{color:#b42318}
 
 .main-nav .nav-portal{background:#fff;color:var(--red);font-weight:900}.main-nav .nav-portal:hover{background:#fff1f0;color:var(--red-dark)}
+.manual-other-input{margin-top:8px;background:#fffaf9!important;border-style:dashed!important}.manual-other-input[hidden]{display:none!important}
