@@ -18,7 +18,7 @@ const siteRoot=path.join(publicRoot,'site');
 const portalRoot=path.join(publicRoot,'portal');
 
 function clientKey(req){return String(req.socket.remoteAddress||'unknown');}
-function setBaseHeaders(res,production){for(const [k,v] of Object.entries(securityHeaders({production})))res.setHeader(k,v);}
+function setBaseHeaders(res,production,frameAncestors=[]){for(const [k,v] of Object.entries(securityHeaders({production,frameAncestors})))res.setHeader(k,v);}
 function safeFile(root,relative){const full=path.resolve(root,relative.replace(/^\/+/,''));return full===root||full.startsWith(root+path.sep)?full:null;}
 function sendFile(res,file,cache='no-cache'){
   if(!file||!file.startsWith(publicRoot))return json(res,403,{error:'forbidden'});
@@ -31,6 +31,8 @@ function sendFile(res,file,cache='no-cache'){
 export async function createApp({env=process.env,store,mfaSender}={}){
   const production=env.NODE_ENV==='production';
   const base=env.APP_BASE_URL||'http://127.0.0.1:3000';
+  const configuredFrameAncestors=String(env.FRAME_ANCESTORS||'').trim();
+  const frameAncestors=configuredFrameAncestors ? configuredFrameAncestors.split(/[\s,]+/).filter(Boolean) : [];
   if(!mfaSender)mfaSender=production?await createSmtpSenderFromEnv(env):async()=>{};
   const db=store || (env.DB_DRIVER==='mariadb'?await MariaDbStore.fromEnv(env):new MemoryStore());
   const loginLimiter=new SlidingWindowLimiter({windowMs:15*60*1000,max:30});
@@ -48,7 +50,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
 
   const server=http.createServer(async(req,res)=>{
     try{
-      setBaseHeaders(res,production); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
+      setBaseHeaders(res,production,frameAncestors); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
       if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'5.2.0'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
 

@@ -9,15 +9,23 @@ export function parseCookies(header = '') {
   }
   return out;
 }
-export function securityHeaders({ production = true } = {}) {
+function normalizeFrameAncestors(value = []) {
+  const source = Array.isArray(value) ? value : String(value || '').split(/[\s,]+/);
+  return [...new Set(source.map(x => String(x).trim()).filter(Boolean).filter(x =>
+    x === "'self'" || /^https:\/\/([a-z0-9-]+\.)*[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?$/i.test(x) || /^https:\/\/\*\.[a-z0-9.-]+$/i.test(x)
+  ))];
+}
+export function securityHeaders({ production = true, frameAncestors = [] } = {}) {
+  const allowedFrames = normalizeFrameAncestors(frameAncestors);
+  const framePolicy = allowedFrames.length ? ["'self'", ...allowedFrames].join(' ') : "'none'";
   return {
     'x-content-type-options': 'nosniff',
-    'x-frame-options': 'DENY',
+    ...(allowedFrames.length ? {} : { 'x-frame-options': 'DENY' }),
     'referrer-policy': 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
     'cross-origin-opener-policy': 'same-origin',
     'cross-origin-resource-policy': 'same-origin',
-    'content-security-policy': "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://www.payfast.co.za https://sandbox.payfast.co.za; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'",
+    'content-security-policy': `default-src 'self'; base-uri 'self'; frame-ancestors ${framePolicy}; form-action 'self' https://www.payfast.co.za https://sandbox.payfast.co.za; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'`,
     ...(production ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {})
   };
 }
