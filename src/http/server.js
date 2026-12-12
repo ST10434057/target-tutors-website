@@ -66,7 +66,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const server=http.createServer(async(req,res)=>{
     try{
       setBaseHeaders(res,production,frameAncestors); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
-      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.15',storage:db.storageKind||'memory'});
+      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.16',storage:db.storageKind||'memory'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
       if(req.method==='GET'&&pathname==='/api/public/agreement-template')return json(res,200,{version:AGREEMENT_VERSION,documentSha256:AGREEMENT_DOCUMENT_SHA256,title:'Target Tutors Parent and Student Agreement 2026',sourceText:AGREEMENT_SOURCE_TEXT});
       if(req.method==='POST'&&pathname==='/api/public/agreements/sign'){

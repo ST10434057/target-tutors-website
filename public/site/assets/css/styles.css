@@ -96,3 +96,26 @@ table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:13px 15p
 
 .main-nav .nav-portal{background:#fff;color:var(--red);font-weight:900}.main-nav .nav-portal:hover{background:var(--red-soft);color:var(--red-dark)}
 .manual-other-input{margin-top:8px;background:#fffaf9!important;border-style:dashed!important}.manual-other-input[hidden]{display:none!important}
+
+/* v6.0.16 — restored original Target Tutors gallery */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.hero{background:#171717;color:#fff}
+.hero-slides{position:absolute;inset:0;z-index:0;overflow:hidden;background:#171717}
+.hero-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transform:scale(1.015);transition:opacity .75s ease,transform 5.8s ease;pointer-events:none}
+.hero-slide.is-active{opacity:1;transform:scale(1)}
+.hero:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(18,18,20,.88) 0%,rgba(18,18,20,.68) 47%,rgba(18,18,20,.28) 100%),linear-gradient(180deg,rgba(0,0,0,.04) 54%,rgba(0,0,0,.22));pointer-events:none}
+.hero:after{z-index:1}
+.hero .container{z-index:2}
+.hero-slider-controls{position:absolute;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(255,255,255,.26);border-radius:999px;background:rgba(20,20,22,.56);backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(0,0,0,.24)}
+.hero-slider-arrow,.hero-slider-pause,.hero-slider-dot{border:0;color:#fff;cursor:pointer}
+.hero-slider-arrow{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.13);font-size:1rem;line-height:1}
+.hero-slider-arrow:hover,.hero-slider-arrow:focus-visible,.hero-slider-pause:hover,.hero-slider-pause:focus-visible{background:rgba(255,255,255,.24);outline:2px solid #fff;outline-offset:2px}
+.hero-slider-dots{display:flex;align-items:center;gap:7px}
+.hero-slider-dot{width:9px;height:9px;padding:0;border-radius:50%;background:rgba(255,255,255,.48);transition:transform .18s ease,background .18s ease}
+.hero-slider-dot.is-active{background:#fff;transform:scale(1.32)}
+.hero-slider-dot:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hero-slider-pause{min-width:58px;height:32px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.13);font-size:.72rem;font-weight:850;letter-spacing:.02em}
+.progress-card-head{display:flex;align-items:center;gap:15px;margin-bottom:12px}
+.progress-card-head img{width:72px;height:60px;object-fit:cover;border-radius:12px;border:1px solid var(--line);flex:0 0 auto}
+.progress-card-head h3{margin:0}
+.honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}

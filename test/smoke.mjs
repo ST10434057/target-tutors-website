@@ -11,7 +11,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}`;
 try{
   let r=await fetch(`${base}/health`);assert.equal(r.status,200);
-  r=await fetch(`${base}/portal/`);assert.equal(r.status,200);assert.match(await r.text(),/Target Tutors Portal/);
+  r=await fetch(`${base}/portal/`);assert.equal(r.status,200);assert.match(await r.text(),/Client Portal launching soon/);
   r=await fetch(`${base}/api/auth/login`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'parent@example.test',password:'VeryStrongPass!123'})});assert.equal(r.status,200);
   const setCookie=r.headers.get('set-cookie')||'';assert.match(setCookie,/tt_session=/);const body=await r.json();assert.equal(body.role,'parent');assert(body.csrfToken);
   const sessionPair=(setCookie.match(/tt_session=[^;]+/)||[])[0];
