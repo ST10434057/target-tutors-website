@@ -4,7 +4,7 @@ export class MemoryStore {
   async findUserByEmail(email){return this.users.find(u=>u.email.toLowerCase()===String(email).trim().toLowerCase())||null;}
   async findUserById(id){return this.users.find(u=>u.id===id)||null;}
   async listUsers(){return this.users.map(({passwordHash,...u})=>u);}
-  async createUser(u){const row={id:u.id||randomToken(12),status:'active',...u}; if(this.users.some(x=>x.email.toLowerCase()===row.email.toLowerCase()))throw Object.assign(new Error('email_exists'),{status:409});this.users.push(row);return row;}
+  async createUser(u){const row={id:u.id||randomToken(12),status:'active',isTutor:u.isTutor??u.role==='tutor',...u}; if(this.users.some(x=>x.email.toLowerCase()===row.email.toLowerCase()))throw Object.assign(new Error('email_exists'),{status:409});this.users.push(row);return row;}
   async saveSession(s){const i=this.sessions.findIndex(x=>x.idHash===s.idHash); if(i>=0)this.sessions[i]={...this.sessions[i],...s};else this.sessions.push({...s}); return s;}
   async getSession(idHash){return this.sessions.find(s=>s.idHash===idHash)||null;}
   async saveMfaChallenge(sessionIdHash,challenge){this.mfaChallenges.set(sessionIdHash,{...challenge});return challenge;}

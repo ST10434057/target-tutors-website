@@ -49,7 +49,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const server=http.createServer(async(req,res)=>{
     try{
       setBaseHeaders(res,production); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
-      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'5.0.1'});
+      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'5.1.0'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
 
       // Public Target Tutors website.
@@ -84,7 +84,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
         const a=await auth(req,{csrf:true});a.session.revokedAt=Date.now();await db.saveSession(a.session);return json(res,200,{ok:true},{'set-cookie':clearSessionCookies({secure:production})});
       }
       if(req.method==='GET'&&pathname==='/api/session'){
-        const a=await auth(req);const user=await db.findUserById(a.userId);return json(res,200,{authenticated:true,role:a.role,user:{id:user?.id,email:user?.email,displayName:user?.displayName||user?.email},preview:false});
+        const a=await auth(req);const user=await db.findUserById(a.userId);const hasTutorAssignment=(await db.listAssignments()).some(x=>x.active&&x.tutorUserId===a.userId);const tutorCapable=a.role==='tutor'||user?.isTutor===true||user?.isTutor===1||(a.role==='hq'&&hasTutorAssignment);const roles=[a.role,...(a.role==='hq'&&tutorCapable?['tutor']:[])];return json(res,200,{authenticated:true,role:a.role,roles,tutorCapable,user:{id:user?.id,email:user?.email,displayName:user?.displayName||user?.email,isTutor:tutorCapable},preview:false});
       }
       if(req.method==='GET'&&pathname==='/api/dashboard'){
         const a=await auth(req);return json(res,200,await db.dashboardFor(a));
