@@ -1,11 +1,14 @@
 import { randomToken } from '../security/crypto.js';
 export class MemoryStore {
-  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.audit=[];}
+  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.mfaChallenges=new Map();this.audit=[];}
   async findUserByEmail(email){return this.users.find(u=>u.email.toLowerCase()===String(email).trim().toLowerCase())||null;}
   async findUserById(id){return this.users.find(u=>u.id===id)||null;}
+  async listUsers(){return this.users.map(({passwordHash,...u})=>u);}
   async createUser(u){const row={id:u.id||randomToken(12),status:'active',...u}; if(this.users.some(x=>x.email.toLowerCase()===row.email.toLowerCase()))throw Object.assign(new Error('email_exists'),{status:409});this.users.push(row);return row;}
   async saveSession(s){const i=this.sessions.findIndex(x=>x.idHash===s.idHash); if(i>=0)this.sessions[i]={...this.sessions[i],...s};else this.sessions.push({...s}); return s;}
   async getSession(idHash){return this.sessions.find(s=>s.idHash===idHash)||null;}
+  async saveMfaChallenge(sessionIdHash,challenge){this.mfaChallenges.set(sessionIdHash,{...challenge});return challenge;}
+  async getMfaChallenge(sessionIdHash){return this.mfaChallenges.get(sessionIdHash)||null;}
   async addAudit(e){this.audit.push({id:this.audit.length+1,createdAt:Date.now(),...e});}
   async dashboardFor(actor){return {role:actor.role,upcomingLessons:(await this.listLessons(actor)).filter(l=>l.status==='scheduled').slice(0,20),highlights:await this.listHighlights(actor)};}
   async createLearner(row){const x={id:row.id||randomToken(12),...row,createdAt:Date.now()};this.learners.push(x);return x;}
@@ -45,4 +48,6 @@ export class MemoryStore {
   async listApplications(){return [...this.applications].sort((a,b)=>b.createdAt-a.createdAt);}
   async getApplication(id){return this.applications.find(x=>x.id===id)||null;}
   async updateApplication(id,patch){const i=this.applications.findIndex(x=>x.id===id);if(i<0)return null;this.applications[i]={...this.applications[i],...patch};return this.applications[i];}
+  async createContact(row){const x={id:row.id||randomToken(12),status:'new',...row,createdAt:Date.now()};this.contacts.push(x);return x;}
+  async listContacts(){return [...this.contacts].sort((a,b)=>b.createdAt-a.createdAt);}
 }

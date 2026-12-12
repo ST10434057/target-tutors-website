@@ -7,4 +7,4 @@ if(production&&!String(process.env.APP_BASE_URL||'').startsWith('https://'))issu
 for(const k of ['PORTAL_ENCRYPTION_KEY','SESSION_SECRET'])if(process.env[k]&&process.env[k].length<32)issues.push(`${k} must be at least 32 characters`);
 if(process.env.PAYFAST_PASSPHRASE&&process.env.PAYFAST_PASSPHRASE.length>32)issues.push('PAYFAST_PASSPHRASE must not exceed 32 characters');
 if(production&&!String(process.env.PROTECTED_DOCUMENT_ROOT||'').startsWith('/'))issues.push('PROTECTED_DOCUMENT_ROOT should be an absolute path outside public/httpdocs');
-if(issues.length){console.error('DEPLOYMENT DOCTOR: FAIL');issues.forEach(x=>console.error(' - '+x));process.exit(1)}console.log('DEPLOYMENT DOCTOR: PASS (source/config only; live Plesk/MariaDB/SMTP/PayFast connectivity not tested)');
+if(issues.length){console.error('DEPLOYMENT DOCTOR: FAIL');issues.forEach(x=>console.error(' - '+x));process.exit(1)}console.log('DEPLOYMENT DOCTOR: PASS (source/config only; live DirectAdmin/MariaDB/SMTP/PayFast connectivity not tested)');

@@ -1,1 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Target Tutors Portal</title><link rel="stylesheet" href="/portal/portal.css"></head><body><main class="shell"><header><div class="brand">TARGET <b>TUTORS</b></div><span class="pill">Secure portal</span></header><section class="hero"><div><p class="eyebrow">TARGET TUTORS</p><h1>Learning support, organised.</h1><p>One secure place for lessons, progress, documents, payments and feedback.</p></div></section><p id="msg" role="status" aria-live="polite"></p><section id="loginCard" class="card"><h2>Sign in</h2><form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required minlength="12"></label><label class="check"><input id="trust" type="checkbox"> Keep me signed in on this private device</label><button>Sign in</button></form></section><section id="mfaCard" class="card" hidden><h2>HQ verification</h2><p>Enter the six-digit code sent to your email.</p><form id="mfaForm"><label>Verification code<input id="mfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button>Verify</button></form></section><section id="dashboard" class="card" hidden><div class="row"><h2>Dashboard</h2><span id="role" class="pill"></span></div><pre id="dashboardJson"></pre></section></main><script src="/portal/portal.js" defer></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Target Tutors Portal</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+  <div id="toast" class="toast" hidden></div>
+  <main id="loginView" class="login-page">
+    <a class="back-site" href="/">← Back to Target Tutors website</a>
+    <section class="login-wrap">
+      <div class="login-brand">
+        <div class="wordmark">TARGET <b>TUTORS</b></div>
+        <span class="secure-pill">Secure portal</span>
+      </div>
+      <div class="login-hero">
+        <div>
+          <p class="eyebrow">TARGET TUTORS</p>
+          <h1>Your tutoring journey, all in one place.</h1>
+          <p>Lessons, learner progress, tutoring hours, reports, documents and feedback — organised for families, tutors and the Target Tutors team.</p>
+        </div>
+        <div class="feature-list">
+          <span>✓ Lesson schedules</span><span>✓ Progress reporting</span><span>✓ Package hours</span><span>✓ Secure documents</span>
+        </div>
+      </div>
+      <div class="login-grid single">
+        <section id="loginCard" class="panel login-card">
+          <p class="panel-kicker">Portal access</p>
+          <h2>Sign in</h2>
+          <form id="loginForm">
+            <label>Email<input id="email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+            <label>Password<input id="password" type="password" autocomplete="current-password" required minlength="12" placeholder="••••"></label>
+            <label class="check"><input id="trust" type="checkbox"> Keep me signed in on this private device</label>
+            <button class="btn primary" type="submit">Sign in</button>
+          </form>
+          <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+
+
+        <section id="mfaCard" class="panel login-card" hidden>
+          <p class="panel-kicker">HQ security</p>
+          <h2>Verify your sign-in</h2>
+          <p class="muted">Enter the six-digit verification code sent to your HQ email address.</p>
+          <form id="mfaForm">
+            <label>Verification code<input id="mfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000"></label>
+            <button class="btn primary" type="submit">Verify & continue</button>
+          </form>
+          <p id="mfaMessage" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <section id="appView" class="app" hidden>
+    <aside class="sidebar">
+      <a class="side-brand" href="/"><span>TARGET</span> <b>TUTORS</b></a>
+      <div class="profile-card"><span class="avatar" id="avatar">TT</span><div><strong id="profileName">User</strong><small id="profileRole">Portal</small></div></div>
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="side-bottom"><a href="/" class="side-link">Public website ↗</a><button id="logoutBtn" class="side-link danger">Sign out</button></div>
+    </aside>
+    <div class="app-main">
+      <header class="topbar">
+        <div><p class="eyebrow" id="contextEyebrow">TARGET TUTORS</p><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions"><span class="status-dot">● Live preview</span><button id="refreshBtn" class="icon-btn" title="Refresh">↻</button></div>
+      </header>
+      <main id="content" class="content"><div class="loading">Loading your portal…</div></main>
+    </div>
+  </section>
+
+  <script src="/portal/portal.js" defer></script>
+</body>
+</html>

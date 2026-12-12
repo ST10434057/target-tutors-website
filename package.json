@@ -1,6 +1,6 @@
 {
-  "name": "target-tutors-production-recovery",
-  "version": "4.2.0",
+  "name": "target-tutors",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": {
