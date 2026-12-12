@@ -1,6 +1,6 @@
 import { randomToken } from '../security/crypto.js';
 export class MemoryStore {
-  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.mfaChallenges=new Map();this.audit=[];}
+  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.availabilityRules=[];this.availabilityBlocks=[];this.mfaChallenges=new Map();this.audit=[];}
   async findUserByEmail(email){return this.users.find(u=>u.email.toLowerCase()===String(email).trim().toLowerCase())||null;}
   async findUserById(id){return this.users.find(u=>u.id===id)||null;}
   async listUsers(){return this.users.map(({passwordHash,...u})=>u);}
@@ -48,6 +48,14 @@ export class MemoryStore {
   async listApplications(){return [...this.applications].sort((a,b)=>b.createdAt-a.createdAt);}
   async getApplication(id){return this.applications.find(x=>x.id===id)||null;}
   async updateApplication(id,patch){const i=this.applications.findIndex(x=>x.id===id);if(i<0)return null;this.applications[i]={...this.applications[i],...patch};return this.applications[i];}
+
+  async listAvailabilityRules(tutorUserId){return this.availabilityRules.filter(x=>x.tutorUserId===tutorUserId&&x.active!==false).sort((a,b)=>Number(a.dayOfWeek)-Number(b.dayOfWeek)||String(a.startTime).localeCompare(String(b.startTime)));}
+  async saveAvailabilityRule(row){const id=row.id||randomToken(12);const existing=this.availabilityRules.findIndex(x=>x.id===id);const x={id,active:true,...row,updatedAt:Date.now()};if(existing>=0)this.availabilityRules[existing]={...this.availabilityRules[existing],...x};else this.availabilityRules.push(x);return x;}
+  async deleteAvailabilityRule(id,tutorUserId){const i=this.availabilityRules.findIndex(x=>x.id===id&&x.tutorUserId===tutorUserId);if(i<0)return false;this.availabilityRules[i].active=false;this.availabilityRules[i].updatedAt=Date.now();return true;}
+  async listAvailabilityBlocks(tutorUserId,{from,to}={}){return this.availabilityBlocks.filter(x=>x.tutorUserId===tutorUserId&&(!from||new Date(x.endAt)>new Date(from))&&(!to||new Date(x.startAt)<new Date(to))).sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));}
+  async createAvailabilityBlock(row){const x={id:row.id||randomToken(12),...row,createdAt:Date.now()};this.availabilityBlocks.push(x);return x;}
+  async deleteAvailabilityBlock(id,tutorUserId){const i=this.availabilityBlocks.findIndex(x=>x.id===id&&x.tutorUserId===tutorUserId);if(i<0)return false;this.availabilityBlocks.splice(i,1);return true;}
+
   async createContact(row){const x={id:row.id||randomToken(12),status:'new',...row,createdAt:Date.now()};this.contacts.push(x);return x;}
   async listContacts(){return [...this.contacts].sort((a,b)=>b.createdAt-a.createdAt);}
 }
