@@ -27,9 +27,9 @@ button,input,select,textarea{font:inherit}
 .site-header.is-auto-hidden{transform:translateY(calc(-100% - 8px));box-shadow:none;pointer-events:none}
 .site-header:focus-within{transform:translateY(0)}
 .brand-row{background:#fff}
-.brand-wrap{min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.brand-wrap{min-height:110px;display:flex;align-items:center;justify-content:space-between;gap:28px}
 .brand{display:inline-flex;align-items:center;flex:0 0 auto}
-.brand img{width:auto;height:66px;object-fit:contain}
+.brand img{width:330px;height:100px;max-width:none;object-fit:cover;object-position:center 38%;border-radius:0}
 .brand-fallback{display:none;font-weight:900;color:var(--charcoal);font-size:1.4rem}
 .header-contact{display:flex;align-items:center;gap:18px;color:#5b5b61;font-size:.88rem;font-weight:700}
 .header-contact a:hover{color:var(--red)}
