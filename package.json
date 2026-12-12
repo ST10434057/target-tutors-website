@@ -1,13 +1,22 @@
 {
-  "name": "target-tutors-website",
-  "version": "2.2.0",
+  "name": "target-tutors-production-recovery",
+  "version": "4.2.0",
   "private": true,
-  "description": "Target Tutors Node.js website for Plesk Passenger",
-  "main": "app.js",
+  "type": "module",
   "scripts": {
-    "start": "node app.js"
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/static-check.mjs",
+    "doctor": "node scripts/deployment-doctor.mjs",
+    "start": "node app.js",
+    "smoke": "node test/smoke.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "bootstrap:hq": "node scripts/bootstrap-hq.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.5",
+    "nodemailer": "^7.0.6"
   }
 }

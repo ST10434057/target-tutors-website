@@ -1,5 +1,0 @@
-Options -Indexes
-DirectoryIndex index.html
-<FilesMatch "^(server\.js|app\.js|package\.json|\.env.*|PLESK_SETUP\.txt|README\.txt|VERSION\.txt)$">
-  Require all denied
-</FilesMatch>

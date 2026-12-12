@@ -1,0 +1,10 @@
+const production=process.env.NODE_ENV==='production';
+const required=['NODE_ENV','APP_BASE_URL','PORTAL_ENCRYPTION_KEY','SESSION_SECRET','SMTP_FROM'];
+if(production)required.push('DB_DRIVER','DB_HOST','DB_USER','DB_PASSWORD','DB_NAME','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','PAYFAST_MERCHANT_ID','PAYFAST_MERCHANT_KEY','PAYFAST_PASSPHRASE','PROTECTED_DOCUMENT_ROOT');
+const issues=[];for(const k of required)if(!process.env[k])issues.push(`missing ${k}`);
+if(production&&process.env.DB_DRIVER!=='mariadb')issues.push('DB_DRIVER must be mariadb in production');
+if(production&&!String(process.env.APP_BASE_URL||'').startsWith('https://'))issues.push('APP_BASE_URL must use https in production');
+for(const k of ['PORTAL_ENCRYPTION_KEY','SESSION_SECRET'])if(process.env[k]&&process.env[k].length<32)issues.push(`${k} must be at least 32 characters`);
+if(process.env.PAYFAST_PASSPHRASE&&process.env.PAYFAST_PASSPHRASE.length>32)issues.push('PAYFAST_PASSPHRASE must not exceed 32 characters');
+if(production&&!String(process.env.PROTECTED_DOCUMENT_ROOT||'').startsWith('/'))issues.push('PROTECTED_DOCUMENT_ROOT should be an absolute path outside public/httpdocs');
+if(issues.length){console.error('DEPLOYMENT DOCTOR: FAIL');issues.forEach(x=>console.error(' - '+x));process.exit(1)}console.log('DEPLOYMENT DOCTOR: PASS (source/config only; live Plesk/MariaDB/SMTP/PayFast connectivity not tested)');

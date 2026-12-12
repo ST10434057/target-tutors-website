@@ -1,0 +1,4 @@
+import crypto from 'node:crypto';
+import {sha256} from '../security/crypto.js';
+export function createMfaChallenge({userId,now=Date.now(),ttlMs=10*60*1000}){const code=String(crypto.randomInt(100000,1000000));return{code,record:{userId,codeHash:sha256(code),createdAt:now,expiresAt:now+ttlMs,attempts:0,maxAttempts:5,usedAt:null}};}
+export function verifyMfaChallenge(record,code,now=Date.now()){if(record.usedAt)return{ok:false,reason:'used'};if(now>record.expiresAt)return{ok:false,reason:'expired'};if(record.attempts>=record.maxAttempts)return{ok:false,reason:'locked'};const next={...record,attempts:record.attempts+1};const got=sha256(String(code));const a=Buffer.from(got),b=Buffer.from(record.codeHash);const ok=a.length===b.length&&crypto.timingSafeEqual(a,b);return ok?{ok:true,record:{...next,usedAt:now}}:{ok:false,reason:'invalid',record:next};}

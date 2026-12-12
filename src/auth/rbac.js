@@ -1,0 +1,3 @@
+const P={hq:new Set(['*']),tutor:new Set(['learner:assigned:read','lesson:assigned:read','lesson:assigned:update','assessment:assigned:write','report:assigned:write','document:assigned:read','highlight:self:read']),parent:new Set(['learner:own:read','lesson:own:read','report:own:read','payment:own:read','agreement:own:sign','document:own:read','highlight:self:read','highlight:self:remake']),student:new Set(['lesson:own:read','report:own:read','document:own:read','highlight:self:read'])};
+export const can=(r,p)=>!!(P[r]?.has('*')||P[r]?.has(p));
+export function assertOwnerOrHQ(actor,owner){if(actor.role!=='hq'&&actor.userId!==owner)throw Object.assign(new Error('not_found'),{status:404});}
