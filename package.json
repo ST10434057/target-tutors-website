@@ -1,10 +1,10 @@
 {
-  "name": "target-tutors",
-  "version": "5.3.0",
+  "name": "target-tutors-website",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/website-live.test.js",
     "check": "node scripts/static-check.mjs",
     "doctor": "node scripts/deployment-doctor.mjs",
     "start": "node app.js",

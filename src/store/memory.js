@@ -1,6 +1,6 @@
 import { randomToken } from '../security/crypto.js';
 export class MemoryStore {
-  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.availabilityRules=[];this.availabilityBlocks=[];this.bookingRequests=[];this.mfaChallenges=new Map();this.audit=[];}
+  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.availabilityRules=[];this.availabilityBlocks=[];this.bookingRequests=[];this.websiteAgreements=[];this.mfaChallenges=new Map();this.audit=[];}
   async findUserByEmail(email){return this.users.find(u=>u.email.toLowerCase()===String(email).trim().toLowerCase())||null;}
   async findUserById(id){return this.users.find(u=>u.id===id)||null;}
   async listUsers(){return this.users.map(({passwordHash,...u})=>u);}
@@ -61,6 +61,13 @@ export class MemoryStore {
   async listAvailabilityBlocks(tutorUserId,{from,to}={}){return this.availabilityBlocks.filter(x=>x.tutorUserId===tutorUserId&&(!from||new Date(x.endAt)>new Date(from))&&(!to||new Date(x.startAt)<new Date(to))).sort((a,b)=>new Date(a.startAt)-new Date(b.startAt));}
   async createAvailabilityBlock(row){const x={id:row.id||randomToken(12),...row,createdAt:Date.now()};this.availabilityBlocks.push(x);return x;}
   async deleteAvailabilityBlock(id,tutorUserId){const i=this.availabilityBlocks.findIndex(x=>x.id===id&&x.tutorUserId===tutorUserId);if(i<0)return false;this.availabilityBlocks.splice(i,1);return true;}
+
+
+  async createWebsiteAgreement(row){const x={...row,createdAt:Date.now()};this.websiteAgreements.push(x);return x;}
+  async getWebsiteAgreement(id){return this.websiteAgreements.find(x=>x.id===id)||null;}
+  async findWebsiteAgreementByDownloadTokenHash(hash){return this.websiteAgreements.find(x=>x.downloadTokenHash===hash)||null;}
+  async updateWebsiteAgreement(id,patch){const i=this.websiteAgreements.findIndex(x=>x.id===id);if(i<0)return null;this.websiteAgreements[i]={...this.websiteAgreements[i],...patch};return this.websiteAgreements[i];}
+  async listWebsiteAgreements(){return [...this.websiteAgreements].sort((a,b)=>b.signedAt-a.signedAt);}
 
   async createContact(row){const x={id:row.id||randomToken(12),status:'new',...row,createdAt:Date.now()};this.contacts.push(x);return x;}
   async listContacts(){return [...this.contacts].sort((a,b)=>b.createdAt-a.createdAt);}
