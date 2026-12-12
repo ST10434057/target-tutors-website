@@ -1,10 +1,10 @@
 {
   "name": "target-tutors-website",
-  "version": "6.0.7",
+  "version": "6.0.8",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/website-live.test.js test/application-documents.test.js test/graph-mail.test.js test/google-relay-mail.test.js test/gmail-api-mail.test.js",
+    "test": "node --test test/website-live.test.js test/application-documents.test.js test/graph-mail.test.js test/google-relay-mail.test.js test/gmail-api-mail.test.js test/directadmin-smtp-mail.test.js",
     "check": "node scripts/static-check.mjs",
     "doctor": "node scripts/deployment-doctor.mjs",
     "start": "node app.js",

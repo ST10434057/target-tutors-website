@@ -188,18 +188,39 @@ export async function createGoogleRelayTransportFromEnv(env=process.env,{nodemai
   };
 }
 
-async function createSmtpTransportFromEnv(env=process.env){
+export async function createSmtpTransportFromEnv(env=process.env,{nodemailerModule}={}){
   if(!smtpConfigured(env))throw new Error('missing_smtp_config');
-  const nodemailer=await import('nodemailer');
-  const transport=nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT),secure:String(env.SMTP_SECURE||'false')==='true',auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},pool:true,maxConnections:3,maxMessages:100});
-  return {sendMail:mail=>transport.sendMail({from:env.SMTP_FROM,...mail}),verify:()=>transport.verify(),kind:'smtp'};
+  const nodemailer=nodemailerModule||await import('nodemailer');
+  const host=String(env.SMTP_HOST).trim();
+  const port=Number(env.SMTP_PORT);
+  const secure=String(env.SMTP_SECURE||'false').toLowerCase()==='true';
+  const replyTo=String(env.MAIL_REPLY_TO||'').trim()||undefined;
+  const helo=String(env.SMTP_HELO||'timeshiftdigital.co.za').trim();
+  const transportOptions={
+    host,
+    port,
+    secure,
+    auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},
+    name:helo,
+    pool:true,
+    maxConnections:3,
+    maxMessages:100
+  };
+  if(!secure)transportOptions.requireTLS=String(env.SMTP_REQUIRE_TLS||'true').toLowerCase()!=='false';
+  const transport=nodemailer.createTransport(transportOptions);
+  return {
+    sendMail:mail=>transport.sendMail({from:env.SMTP_FROM,replyTo,...mail}),
+    verify:()=>transport.verify(),
+    kind:'smtp',
+    sender:String(env.SMTP_FROM).trim()
+  };
 }
 export async function createMailTransportFromEnv(env=process.env,options={}){
   const selected=selectedTransport(env);
   if(selected==='gmail-api')return createGmailApiTransportFromEnv(env,options);
   if(selected==='graph')return createGraphTransportFromEnv(env,options);
   if(selected==='google-relay')return createGoogleRelayTransportFromEnv(env,options);
-  return createSmtpTransportFromEnv(env);
+  return createSmtpTransportFromEnv(env,options);
 }
 
 export async function createSmtpSenderFromEnv(env=process.env,options={}){
