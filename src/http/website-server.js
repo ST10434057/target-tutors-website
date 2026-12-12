@@ -13,7 +13,7 @@ import { createSignedPublicAgreement } from '../agreements/public-service.js';
 import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256, AGREEMENT_SOURCE_TEXT } from '../agreements/template.js';
 import { readProtectedDocument } from '../documents/storage.js';
 
-const VERSION = '6.0.17';
+const VERSION = '6.0.18';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.resolve(here, '../../public');
 const siteRoot = path.join(publicRoot, 'site');
@@ -52,7 +52,8 @@ function sendFile(res, file, { cache = 'no-cache', status = 200, head = false } 
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
     '.txt': 'text/plain; charset=utf-8',
-    '.xml': 'application/xml; charset=utf-8'
+    '.xml': 'application/xml; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8'
   };
   const stat = fs.statSync(file);
   res.writeHead(status, {
@@ -132,6 +133,15 @@ export async function createWebsiteApp({ env = process.env, store } = {}) {
       const isRead = req.method === 'GET' || req.method === 'HEAD';
       const head = req.method === 'HEAD';
 
+      // SEO canonical host: consolidate www onto the configured production origin.
+      if (production && isRead) {
+        const canonical = new URL(base);
+        const requestHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+        if (requestHost === `www.${canonical.hostname.toLowerCase()}`) {
+          return redirect(res, `${canonical.origin}${pathname}${u.search}`);
+        }
+      }
+
       if (isRead && pathname === '/health') {
         if (head) { res.writeHead(200, { 'cache-control': 'no-store' }); return res.end(); }
         return json(res, 200, { ok: true, service: 'target-tutors-website', version: VERSION, storage: db.storageKind || 'memory' });
@@ -194,6 +204,24 @@ export async function createWebsiteApp({ env = process.env, store } = {}) {
         if (!record || Date.now() > Number(record.downloadExpiresAt)) return json(res, 404, { error: 'not_found' });
         const pdf = await readProtectedDocument({ root: documentRoot, storageKey: record.pdfStorageKey });
         return sendPdf(res, pdf, `Target-Tutors-2026-Agreement-${record.details.childName}-${record.details.childSurname}.pdf`);
+      }
+
+      // Search-engine and browser discovery files are intentionally served at the site root.
+      const rootPublicFiles = new Map([
+        ['/robots.txt', 'robots.txt'],
+        ['/sitemap.xml', 'sitemap.xml'],
+        ['/favicon.ico', 'favicon.ico'],
+        ['/favicon-16x16.png', 'favicon-16x16.png'],
+        ['/favicon-32x32.png', 'favicon-32x32.png'],
+        ['/favicon-48x48.png', 'favicon-48x48.png'],
+        ['/apple-touch-icon.png', 'apple-touch-icon.png'],
+        ['/android-chrome-192x192.png', 'android-chrome-192x192.png'],
+        ['/android-chrome-512x512.png', 'android-chrome-512x512.png'],
+        ['/site.webmanifest', 'site.webmanifest']
+      ]);
+      if (isRead && rootPublicFiles.has(pathname)) {
+        const longCache = pathname.endsWith('.png') || pathname.endsWith('.ico');
+        return sendFile(res, path.join(siteRoot, rootPublicFiles.get(pathname)), { cache: longCache ? 'public, max-age=604800' : 'public, max-age=3600', head });
       }
 
       // Public website. Keep /index.html as a compatibility redirect so stale/cached links never break Home.
