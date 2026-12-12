@@ -15,11 +15,12 @@ test('desktop/tablet slideshow preserves the complete source image',()=>{
   assert.match(mobile,/@media\(max-width:1120px\)[\s\S]*object-fit:contain!important/);
 });
 
-test('phone slideshow is larger while preserving the full vertical image and heads',()=>{
-  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*height:clamp\(138px,36vw,160px\)/);
-  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*object-fit:cover!important/);
-  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*object-position:center top!important/);
-  assert.match(mobile,/hero-slide:nth-child\(6\).*55% top/);
+test('phone slideshow preserves the full image without cropping on the sides or top',()=>{
+  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*aspect-ratio:1170\/370/);
+  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*object-fit:contain!important/);
+  assert.match(mobile,/@media\(max-width:760px\)[\s\S]*object-position:center center!important/);
+  assert.match(mobile,/hero-slides:after\{content:""/);
+  assert.match(mobile,/@media\(max-width:430px\)[\s\S]*aspect-ratio:1170\/370/);
 });
 
 test('tablet and phone hero separates the image frame from copy',()=>{
@@ -34,18 +35,18 @@ test('mobile controls avoid Safari form auto zoom and narrow viewport overflow',
   assert.match(styles,/overflow-x:clip/);
 });
 
-test('public pages use viewport-fit cover and v6.0.21 assets',()=>{
+test('public pages use viewport-fit cover and v6.0.23 assets',()=>{
   const dir=path.join(root,'public/site');
   for(const name of fs.readdirSync(dir).filter(n=>n.endsWith('.html'))){
     const html=fs.readFileSync(path.join(dir,name),'utf8');
     assert.match(html,/viewport-fit=cover/,name);
-    if(html.includes('/assets/css/styles.css')) assert.match(html,/styles\.css\?v=6\.0\.21/,name);
-    if(html.includes('/assets/js/main.js')) assert.match(html,/main\.js\?v=6\.0\.21/,name);
+    if(html.includes('/assets/css/styles.css')) assert.match(html,/styles\.css\?v=6\.0\.23/,name);
+    if(html.includes('/assets/js/main.js')) assert.match(html,/main\.js\?v=6\.0\.23/,name);
   }
 });
 
 test('agreement has dedicated responsive hardening',()=>{
-  assert.match(agreement,/v6\.0\.21 — agreement phone\/tablet hardening/);
+  assert.match(agreement,/agreement phone\/tablet hardening/);
   assert.match(agreement,/@media\(max-width:430px\)/);
 });
 

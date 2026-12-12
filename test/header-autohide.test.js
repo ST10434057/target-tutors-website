@@ -28,8 +28,8 @@ test('public pages cache-bust the changed shared header assets',async()=>{
   const pages=(await fs.readdir(path.join(root,'public/site'))).filter(name=>name.endsWith('.html'));
   for(const page of pages){
     const html=await read(`public/site/${page}`);
-    if(html.includes('assets/css/styles.css'))assert.match(html,/assets\/css\/styles\.css\?v=6\.0\.21/);
-    if(html.includes('assets/css/mobile.css'))assert.match(html,/assets\/css\/mobile\.css\?v=6\.0\.21/);
-    if(html.includes('assets/js/main.js'))assert.match(html,/assets\/js\/main\.js\?v=6\.0\.21/);
+    if(html.includes('assets/css/styles.css'))assert.match(html,/assets\/css\/styles\.css\?v=6\.0\.23/);
+    if(html.includes('assets/css/mobile.css'))assert.match(html,/assets\/css\/mobile\.css\?v=6\.0\.23/);
+    if(html.includes('assets/js/main.js'))assert.match(html,/assets\/js\/main\.js\?v=6\.0\.23/);
   }
 });

@@ -13,7 +13,7 @@ import { createSignedPublicAgreement } from '../agreements/public-service.js';
 import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256, AGREEMENT_SOURCE_TEXT } from '../agreements/template.js';
 import { readProtectedDocument } from '../documents/storage.js';
 
-const VERSION = '6.0.21';
+const VERSION = '6.0.23';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.resolve(here, '../../public');
 const siteRoot = path.join(publicRoot, 'site');

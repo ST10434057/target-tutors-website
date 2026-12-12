@@ -3,7 +3,7 @@
 .agreement-verbatim{font-family:inherit;color:#342f30;line-height:1.7;white-space:normal}.agreement-verbatim p{margin:0 0 15px;color:#3f3a3b}.agreement-verbatim .agreement-source-heading{font-weight:800;color:#a30010;margin:24px 0 10px;font-size:1.04rem}.agreement-verbatim .agreement-source-line{margin:0 0 10px}.agreement-verbatim .agreement-source-bullet{display:flex;gap:9px;margin:4px 0 4px 8px}.agreement-verbatim .agreement-source-bullet::before{content:"•";color:#c00012;font-weight:900}.agreement-verbatim .source-verbatim-note{font-size:.82rem;color:#746d6f;border-top:1px solid #eee3e5;padding-top:14px;margin-top:22px}
 
 
-/* v6.0.21 — agreement phone/tablet hardening */
+/* v6.0.23 — agreement phone/tablet hardening */
 @media(max-width:760px){
   .agreement-layout{gap:18px}
   .agreement-paper{padding:18px;border-radius:16px}
