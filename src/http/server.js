@@ -59,7 +59,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const server=http.createServer(async(req,res)=>{
     try{
       setBaseHeaders(res,production,frameAncestors); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
-      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.0'});
+      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.14'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
       if(req.method==='GET'&&pathname==='/api/public/agreement-template')return json(res,200,{version:AGREEMENT_VERSION,documentSha256:AGREEMENT_DOCUMENT_SHA256,title:'Target Tutors Parent and Student Agreement 2026',sourceText:AGREEMENT_SOURCE_TEXT});
       if(req.method==='POST'&&pathname==='/api/public/agreements/sign'){
@@ -75,12 +75,13 @@ export async function createApp({env=process.env,store,mfaSender}={}){
 
 
       // Public Target Tutors website.
+      if(req.method==='GET'&&pathname==='/index.html'){res.writeHead(308,{location:'/','cache-control':'no-store'});return res.end();}
       if(req.method==='GET'&&pathname==='/')return sendFile(res,path.join(siteRoot,'index.html'));
       if(req.method==='GET'&&/^\/(about|tutors|how-it-works|packages|student-application|become-a-tutor|resources|contact|agreement)\.html$/.test(pathname))return sendFile(res,safeFile(siteRoot,pathname));
       if(req.method==='GET'&&pathname.startsWith('/assets/'))return sendFile(res,safeFile(siteRoot,pathname), 'public, max-age=86400');
 
       // Role portals all use one secure shell; content changes by authenticated role.
-      if(req.method==='GET'&&['/portal','/portal/','/client','/client/','/tutor','/tutor/','/student','/student/','/hq','/hq/'].includes(pathname))return sendFile(res,path.join(portalRoot,'index.html'));
+      if(req.method==='GET'&&['/portal','/portal/','/client','/client/','/tutor','/tutor/','/student','/student/','/hq','/hq/'].includes(pathname)){const portalIndex=path.join(portalRoot,'index.html');return sendFile(res,fs.existsSync(portalIndex)?portalIndex:path.join(siteRoot,'portal-coming-soon.html'));}
       if(req.method==='GET'&&pathname.startsWith('/portal/'))return sendFile(res,safeFile(publicRoot,pathname),pathname.match(/\.(css|js|png|jpg|jpeg|svg|webp)$/)?'public, max-age=3600':'no-cache');
 
       if(req.method==='POST'&&pathname==='/api/auth/login'){

@@ -155,7 +155,7 @@ document.querySelectorAll('form[data-ajax]').forEach(form=>{
       if(form.action.endsWith('/api/student-application')){
         const submitted=formToObject(form);
         try{sessionStorage.setItem('targetTutorsAgreementPrefill',JSON.stringify({parentName:submitted.parent_name,parentSurname:submitted.parent_surname,email:submitted.parent_email,cellNumber:submitted.parent_cell||submitted.parent_contact,childName:submitted.student_name,childSurname:submitted.student_surname,school:submitted.current_school,grade:submitted.current_grade,packageName:submitted.package_required,subjects:Array.isArray(submitted.subjects)?submitted.subjects.join(', '):submitted.subjects,tutoringPreferences:[submitted.mode_tuition,submitted.location].filter(Boolean)}));}catch{}
-        if(status){status.className='form-status status-success agreement-next-step';status.innerHTML='<strong>Student application received.</strong><br>The next step is to read and sign the 2026 Parent and Student Agreement.<br><a class="btn btn-primary" href="agreement.html" style="margin-top:10px">Continue to agreement</a>';status.scrollIntoView({behavior:'smooth',block:'center'});}
+        if(status){status.className='form-status status-success agreement-next-step';status.innerHTML='<strong>Student application received.</strong><br>The next step is to read and sign the 2026 Parent and Student Agreement.<br><a class="btn btn-primary" href="/agreement.html" style="margin-top:10px">Continue to agreement</a>';status.scrollIntoView({behavior:'smooth',block:'center'});}
       }else if(status){status.className='form-status status-success';status.textContent=data.message||'Submitted successfully.';}
       form.reset();
     }catch(err){
