@@ -112,7 +112,7 @@ table{border-collapse:collapse;width:100%;min-width:620px}th,td{padding:13px 15p
 .honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
 
 
-/* v6.0.20 — responsive device hardening */
+/* v6.0.21 — responsive device hardening */
 html,body{max-width:100%;overflow-x:clip}
 main{min-width:0}
 .card,.content-card,.form-card,.progress-card,.note-panel,.field,.checks label,.footer-grid>*{min-width:0}
