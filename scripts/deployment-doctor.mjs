@@ -13,7 +13,7 @@ if(production&&transport==='gmail-api'){
 }
 if(production&&transport==='google-relay')for(const k of ['GOOGLE_RELAY_FROM'])if(!process.env[k])issues.push(`missing ${k}`);
 if(production&&transport==='graph')for(const k of ['MS_GRAPH_TENANT_ID','MS_GRAPH_CLIENT_ID','MS_GRAPH_CLIENT_SECRET','MS_GRAPH_SENDER'])if(!process.env[k])issues.push(`missing ${k}`);
-if(production&&transport==='smtp')for(const k of ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'])if(!process.env[k])issues.push(`missing ${k}`);
+if(production&&transport==='smtp')for(const k of ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD'])if(!process.env[k])issues.push(`missing ${k}`);
 if(production&&!['gmail-api','google-relay','graph','smtp'].includes(transport))issues.push('MAIL_TRANSPORT must be gmail-api, google-relay, graph or smtp');
 if(process.env.GOOGLE_GMAIL_FROM&&String(process.env.GOOGLE_GMAIL_FROM).toLowerCase()!=='sender@timeshiftdigital.co.za')issues.push('GOOGLE_GMAIL_FROM should be sender@timeshiftdigital.co.za for the TimeShift central sender');
 if(issues.length){console.error('WEBSITE DEPLOYMENT DOCTOR: FAIL');issues.forEach(x=>console.error(' - '+x));process.exit(1)}

@@ -5,7 +5,7 @@ function graphConfigured(env){
   return ['MS_GRAPH_TENANT_ID','MS_GRAPH_CLIENT_ID','MS_GRAPH_CLIENT_SECRET','MS_GRAPH_SENDER'].every(k=>String(env[k]||'').trim());
 }
 function smtpConfigured(env){
-  return ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(k=>String(env[k]||'').trim());
+  return ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD'].every(k=>String(env[k]||'').trim());
 }
 function googleRelayConfigured(env){
   return String(env.GOOGLE_RELAY_FROM||env.MAIL_FROM||'').trim().endsWith('@timeshiftdigital.co.za');
@@ -194,13 +194,17 @@ export async function createSmtpTransportFromEnv(env=process.env,{nodemailerModu
   const host=String(env.SMTP_HOST).trim();
   const port=Number(env.SMTP_PORT);
   const secure=String(env.SMTP_SECURE||'false').toLowerCase()==='true';
+  const smtpUser=String(env.SMTP_USER).trim();
+  const fromName=String(env.MAIL_FROM_NAME||'Target Tutors via TimeShift Digital').trim();
+  const fromAddress=smtpUser;
+  const formattedFrom=`${fromName} <${fromAddress}>`;
   const replyTo=String(env.MAIL_REPLY_TO||'').trim()||undefined;
   const helo=String(env.SMTP_HELO||'timeshiftdigital.co.za').trim();
   const transportOptions={
     host,
     port,
     secure,
-    auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},
+    auth:{user:smtpUser,pass:env.SMTP_PASSWORD},
     name:helo,
     pool:true,
     maxConnections:3,
@@ -209,10 +213,10 @@ export async function createSmtpTransportFromEnv(env=process.env,{nodemailerModu
   if(!secure)transportOptions.requireTLS=String(env.SMTP_REQUIRE_TLS||'true').toLowerCase()!=='false';
   const transport=nodemailer.createTransport(transportOptions);
   return {
-    sendMail:mail=>transport.sendMail({from:env.SMTP_FROM,replyTo,...mail}),
+    sendMail:mail=>transport.sendMail({...mail,from:formattedFrom,replyTo}),
     verify:()=>transport.verify(),
     kind:'smtp',
-    sender:String(env.SMTP_FROM).trim()
+    sender:formattedFrom
   };
 }
 export async function createMailTransportFromEnv(env=process.env,options={}){

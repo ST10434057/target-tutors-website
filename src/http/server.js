@@ -39,7 +39,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const frameAncestors=configuredFrameAncestors ? configuredFrameAncestors.split(/[\s,]+/).filter(Boolean) : [];
   if(!mfaSender)mfaSender=production?await createSmtpSenderFromEnv(env):async()=>{};
   const db=store || (env.DB_DRIVER==='mariadb'?await MariaDbStore.fromEnv(env):new MemoryStore());
-  const hasSmtp=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(k=>env[k]);
+  const hasSmtp=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD'].every(k=>env[k]);
   const agreementMailer=hasSmtp?await createAgreementMailerFromEnv(env):null;
   const documentRoot=env.PROTECTED_DOCUMENT_ROOT||path.resolve(process.cwd(),'private','target-tutors-documents');
   const trustedProxyIps=String(env.TRUSTED_PROXY_IPS||'127.0.0.1,::1').split(',').map(x=>x.trim()).filter(Boolean);
