@@ -15,19 +15,30 @@ const expected={
   'slide6L.jpg':'fdd84dd3bc7bda7825d84504edebd947d5bcdec2e2b7d82b1bf20c9c9a3ed527'
 };
 
-test('v6.0.16 carries the six exact slideshow images used by the original homepage',()=>{
+test('v6.0.17 preserves the six exact original JPG slideshow images',()=>{
   const dir=path.join(root,'public','site','assets','img','slideshow');
   for(const [name,hash] of Object.entries(expected)) assert.equal(sha256(path.join(dir,name)),hash,name);
 });
 
-test('homepage wires all six restored images into an accessible modern slideshow',()=>{
+test('homepage uses six preloaded WebP slides with automatic-only controls',()=>{
   const html=fs.readFileSync(path.join(root,'public','site','index.html'),'utf8');
   assert.match(html,/data-hero-slider/);
-  for(const name of Object.keys(expected)) assert.match(html,new RegExp(`slideshow/${name.replace('.','\\.')}`));
+  for(const name of Object.keys(expected)){
+    const webp=name.replace(/\.jpg$/i,'.webp');
+    assert.match(html,new RegExp(`slideshow/${webp.replace('.', '\\.')}`));
+    assert.ok(fs.existsSync(path.join(root,'public','site','assets','img','slideshow',webp)),webp);
+  }
   assert.equal((html.match(/class="hero-slide(?: is-active)?"/g)||[]).length,6);
-  assert.equal((html.match(/data-slide-to=/g)||[]).length,6);
-  assert.match(html,/data-slide-pause/);
+  assert.equal((html.match(/rel="preload" as="image"/g)||[]).length,6);
+  assert.doesNotMatch(html,/data-slide-pause|data-slide-prev|data-slide-next|data-slide-to/);
   assert.doesNotMatch(html,/slideOpening\.jpg/i);
+});
+
+test('optimised slideshow payload is small enough to preload all slides immediately',()=>{
+  const dir=path.join(root,'public','site','assets','img','slideshow');
+  const names=Object.keys(expected).map(name=>name.replace(/\.jpg$/i,'.webp'));
+  const bytes=names.reduce((sum,name)=>sum+fs.statSync(path.join(dir,name)).size,0);
+  assert.ok(bytes<350000,`expected <350 KB of WebP slides, got ${bytes} bytes`);
 });
 
 test('legacy slideshow is implemented without restoring obsolete jQuery or Nivo dependencies',()=>{
@@ -36,6 +47,9 @@ test('legacy slideshow is implemented without restoring obsolete jQuery or Nivo 
   assert.doesNotMatch(html,/jquery|nivo/i);
   assert.doesNotMatch(js,/\$\(|nivoSlider/i);
   assert.match(js,/data-hero-slider/);
+  assert.match(js,/Promise\.all\(ready\)/);
+  assert.match(js,/intervalMs=4200/);
+  assert.doesNotMatch(js,/data-slide-pause|data-slide-prev|data-slide-next|data-slide-to/);
 });
 
 test('Contact Us visible fields are outside the off-screen honeypot container',()=>{

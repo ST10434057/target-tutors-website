@@ -58,17 +58,10 @@
 
 @media(max-width:760px){
   .hero-slide{object-position:center}
-  .hero-slider-controls{bottom:14px;gap:7px;padding:7px 8px}
-  .hero-slider-arrow{width:31px;height:31px}
-  .hero-slider-pause{min-width:52px;height:30px;font-size:.68rem}
-  .hero-slider-dot{width:8px;height:8px}
   .progress-card-head{align-items:flex-start}
   .progress-card-head img{width:64px;height:54px}
 }
 @media(max-width:430px){
-  .hero-slider-controls{max-width:calc(100% - 24px)}
-  .hero-slider-dots{gap:6px}
-  .hero-slider-arrow{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .hero-slide{transition:none!important;transform:none!important}
