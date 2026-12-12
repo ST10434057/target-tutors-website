@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
 function graphConfigured(env){
   return ['MS_GRAPH_TENANT_ID','MS_GRAPH_CLIENT_ID','MS_GRAPH_CLIENT_SECRET','MS_GRAPH_SENDER'].every(k=>String(env[k]||'').trim());
 }
@@ -7,8 +10,16 @@ function smtpConfigured(env){
 function googleRelayConfigured(env){
   return String(env.GOOGLE_RELAY_FROM||env.MAIL_FROM||'').trim().endsWith('@timeshiftdigital.co.za');
 }
+function gmailApiConfigured(env){
+  const hasCredential=Boolean(String(env.GOOGLE_SERVICE_ACCOUNT_FILE||'').trim()||String(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64||'').trim());
+  return hasCredential&&['GOOGLE_GMAIL_IMPERSONATE_USER','GOOGLE_GMAIL_FROM'].every(k=>String(env[k]||'').trim());
+}
 function selectedTransport(env){
   const explicit=String(env.MAIL_TRANSPORT||'').trim().toLowerCase();
+  if(explicit==='gmail-api'){
+    if(!gmailApiConfigured(env))throw new Error('missing_gmail_api_config');
+    return 'gmail-api';
+  }
   if(explicit==='graph'){
     if(!graphConfigured(env))throw new Error('missing_microsoft_graph_config');
     return 'graph';
@@ -21,6 +32,7 @@ function selectedTransport(env){
     if(!googleRelayConfigured(env))throw new Error('missing_google_relay_config');
     return 'google-relay';
   }
+  if(gmailApiConfigured(env))return 'gmail-api';
   if(graphConfigured(env))return 'graph';
   if(smtpConfigured(env))return 'smtp';
   throw new Error('missing_email_transport_config');
@@ -39,6 +51,86 @@ function graphAttachment(a){
 }
 function safeGraphErrorPayload(text){
   try{const j=JSON.parse(text);return String(j?.error?.code||j?.error?.message||'graph_request_failed').slice(0,240)}catch{return 'graph_request_failed'}
+}
+function safeGmailErrorPayload(text){
+  try{const j=JSON.parse(text);return String(j?.error?.message||j?.error?.status||'gmail_api_request_failed').replace(/\s+/g,' ').slice(0,240)}catch{return 'gmail_api_request_failed'}
+}
+function base64url(value){
+  const b=Buffer.isBuffer(value)?value:Buffer.from(String(value));
+  return b.toString('base64').replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+function loadGoogleServiceAccount(env){
+  let raw='';
+  const file=String(env.GOOGLE_SERVICE_ACCOUNT_FILE||'').trim();
+  const encoded=String(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64||'').trim();
+  if(file){
+    const stat=fs.statSync(file);
+    if(!stat.isFile())throw new Error('google_service_account_file_not_file');
+    raw=fs.readFileSync(file,'utf8');
+  }else if(encoded){
+    try{raw=Buffer.from(encoded,'base64').toString('utf8')}catch{throw new Error('invalid_google_service_account_b64')}
+  }else throw new Error('missing_google_service_account_credential');
+  let json;
+  try{json=JSON.parse(raw)}catch{throw new Error('invalid_google_service_account_json')}
+  if(!json?.client_email||!json?.private_key)throw new Error('invalid_google_service_account_json');
+  return {clientEmail:String(json.client_email),privateKey:String(json.private_key),tokenUri:String(json.token_uri||'https://oauth2.googleapis.com/token')};
+}
+function createServiceAccountAssertion({clientEmail,privateKey,tokenUri,subject,now=Math.floor(Date.now()/1000)}){
+  const header=base64url(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const payload=base64url(JSON.stringify({iss:clientEmail,sub:subject,scope:'https://www.googleapis.com/auth/gmail.send',aud:tokenUri,iat:now,exp:now+3600}));
+  const signingInput=`${header}.${payload}`;
+  let signature;
+  try{signature=crypto.sign('RSA-SHA256',Buffer.from(signingInput),privateKey)}catch{throw new Error('google_service_account_private_key_invalid')}
+  return `${signingInput}.${base64url(signature)}`;
+}
+
+export async function createGmailApiTransportFromEnv(env=process.env,{fetchImpl=globalThis.fetch,nodemailerModule}={}){
+  if(!gmailApiConfigured(env))throw new Error('missing_gmail_api_config');
+  if(typeof fetchImpl!=='function')throw new Error('fetch_unavailable');
+  const creds=loadGoogleServiceAccount(env);
+  const impersonateUser=String(env.GOOGLE_GMAIL_IMPERSONATE_USER).trim();
+  const fromAddress=String(env.GOOGLE_GMAIL_FROM).trim();
+  const fromName=String(env.MAIL_FROM_NAME||'Target Tutors via TimeShift Digital').trim();
+  const replyTo=String(env.MAIL_REPLY_TO||'').trim()||undefined;
+  const timeoutMs=Math.min(30000,Math.max(3000,Number(env.GOOGLE_GMAIL_TIMEOUT_MS||15000)));
+  const nodemailer=nodemailerModule||await import('nodemailer');
+  const mimeTransport=nodemailer.createTransport({streamTransport:true,buffer:true,newline:'unix'});
+  let tokenCache=null;
+
+  async function request(url,options){
+    const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),timeoutMs);
+    try{return await fetchImpl(url,{...options,signal:ac.signal})}finally{clearTimeout(timer)}
+  }
+  async function token(force=false){
+    if(!force&&tokenCache&&Date.now()<tokenCache.expiresAt-60000)return tokenCache.accessToken;
+    const assertion=createServiceAccountAssertion({clientEmail:creds.clientEmail,privateKey:creds.privateKey,tokenUri:creds.tokenUri,subject:impersonateUser});
+    const body=new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion});
+    const r=await request(creds.tokenUri,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body});
+    const text=await r.text();
+    if(!r.ok)throw new Error(`gmail_api_token_failed_${r.status}_${safeGmailErrorPayload(text)}`);
+    let j;try{j=JSON.parse(text)}catch{throw new Error('gmail_api_token_invalid_response')}
+    if(!j.access_token)throw new Error('gmail_api_token_missing');
+    tokenCache={accessToken:String(j.access_token),expiresAt:Date.now()+Math.max(60,Number(j.expires_in||3600))*1000};
+    return tokenCache.accessToken;
+  }
+  async function buildRaw(mail){
+    const info=await mimeTransport.sendMail({from:`${fromName} <${fromAddress}>`,replyTo,...mail});
+    const message=Buffer.isBuffer(info.message)?info.message:Buffer.from(info.message||'');
+    if(!message.length)throw new Error('gmail_api_mime_generation_failed');
+    return base64url(message);
+  }
+  async function sendOnce(mail,forceToken=false){
+    const accessToken=await token(forceToken);
+    const raw=await buildRaw(mail);
+    const r=await request('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{authorization:`Bearer ${accessToken}`,'content-type':'application/json','accept':'application/json'},body:JSON.stringify({raw})});
+    if(r.status===401&&!forceToken){tokenCache=null;return sendOnce(mail,true)}
+    const text=await r.text();
+    if(!r.ok)throw new Error(`gmail_api_send_failed_${r.status}_${safeGmailErrorPayload(text)}`);
+    let j={};if(text)try{j=JSON.parse(text)}catch{}
+    const accepted=(Array.isArray(mail.to)?mail.to:String(mail.to||'').split(/[;,]/)).map(x=>String(x).trim()).filter(Boolean);
+    return {accepted,transport:'gmail-api',messageId:j.id||null};
+  }
+  return {sendMail:mail=>sendOnce(mail,false),verify:async()=>{await token(false);return true},kind:'gmail-api',sender:fromAddress,impersonateUser};
 }
 
 export function createGraphTransportFromEnv(env=process.env,{fetchImpl=globalThis.fetch}={}){
@@ -78,7 +170,6 @@ export function createGraphTransportFromEnv(env=process.env,{fetchImpl=globalThi
   return {sendMail:mail=>sendOnce(mail,false),verify:async()=>{await token(false);return true},kind:'microsoft-graph',sender};
 }
 
-
 export async function createGoogleRelayTransportFromEnv(env=process.env,{nodemailerModule}={}){
   if(!googleRelayConfigured(env))throw new Error('missing_google_relay_config');
   const nodemailer=nodemailerModule||await import('nodemailer');
@@ -103,8 +194,9 @@ async function createSmtpTransportFromEnv(env=process.env){
   const transport=nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT),secure:String(env.SMTP_SECURE||'false')==='true',auth:{user:env.SMTP_USER,pass:env.SMTP_PASSWORD},pool:true,maxConnections:3,maxMessages:100});
   return {sendMail:mail=>transport.sendMail({from:env.SMTP_FROM,...mail}),verify:()=>transport.verify(),kind:'smtp'};
 }
-async function createMailTransportFromEnv(env=process.env,options={}){
+export async function createMailTransportFromEnv(env=process.env,options={}){
   const selected=selectedTransport(env);
+  if(selected==='gmail-api')return createGmailApiTransportFromEnv(env,options);
   if(selected==='graph')return createGraphTransportFromEnv(env,options);
   if(selected==='google-relay')return createGoogleRelayTransportFromEnv(env,options);
   return createSmtpTransportFromEnv(env);

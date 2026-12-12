@@ -1,16 +1,18 @@
 {
   "name": "target-tutors-website",
-  "version": "6.0.6",
+  "version": "6.0.7",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/website-live.test.js test/application-documents.test.js test/graph-mail.test.js test/google-relay-mail.test.js",
+    "test": "node --test test/website-live.test.js test/application-documents.test.js test/graph-mail.test.js test/google-relay-mail.test.js test/gmail-api-mail.test.js",
     "check": "node scripts/static-check.mjs",
     "doctor": "node scripts/deployment-doctor.mjs",
     "start": "node app.js",
     "smoke": "node test/smoke.mjs",
     "migrate": "node scripts/migrate.mjs",
-    "bootstrap:hq": "node scripts/bootstrap-hq.mjs"
+    "bootstrap:hq": "node scripts/bootstrap-hq.mjs",
+    "mail:verify": "node scripts/mail-verify.mjs",
+    "mail:test": "node scripts/mail-test.mjs"
   },
   "engines": {
     "node": ">=20.19"
