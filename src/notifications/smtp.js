@@ -4,6 +4,9 @@ function graphConfigured(env){
 function smtpConfigured(env){
   return ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(k=>String(env[k]||'').trim());
 }
+function googleRelayConfigured(env){
+  return String(env.GOOGLE_RELAY_FROM||env.MAIL_FROM||'').trim().endsWith('@timeshiftdigital.co.za');
+}
 function selectedTransport(env){
   const explicit=String(env.MAIL_TRANSPORT||'').trim().toLowerCase();
   if(explicit==='graph'){
@@ -13,6 +16,10 @@ function selectedTransport(env){
   if(explicit==='smtp'){
     if(!smtpConfigured(env))throw new Error('missing_smtp_config');
     return 'smtp';
+  }
+  if(explicit==='google-relay'){
+    if(!googleRelayConfigured(env))throw new Error('missing_google_relay_config');
+    return 'google-relay';
   }
   if(graphConfigured(env))return 'graph';
   if(smtpConfigured(env))return 'smtp';
@@ -71,6 +78,25 @@ export function createGraphTransportFromEnv(env=process.env,{fetchImpl=globalThi
   return {sendMail:mail=>sendOnce(mail,false),verify:async()=>{await token(false);return true},kind:'microsoft-graph',sender};
 }
 
+
+export async function createGoogleRelayTransportFromEnv(env=process.env,{nodemailerModule}={}){
+  if(!googleRelayConfigured(env))throw new Error('missing_google_relay_config');
+  const nodemailer=nodemailerModule||await import('nodemailer');
+  const host=String(env.GOOGLE_RELAY_HOST||'smtp-relay.gmail.com').trim();
+  const port=Number(env.GOOGLE_RELAY_PORT||587);
+  const fromAddress=String(env.GOOGLE_RELAY_FROM||env.MAIL_FROM).trim();
+  const fromName=String(env.MAIL_FROM_NAME||'Target Tutors via TimeShift Digital').trim();
+  const replyTo=String(env.MAIL_REPLY_TO||'').trim()||undefined;
+  const helo=String(env.GOOGLE_RELAY_HELO||'timeshiftdigital.co.za').trim();
+  const transport=nodemailer.createTransport({host,port,secure:false,requireTLS:true,name:helo,pool:true,maxConnections:3,maxMessages:100});
+  return {
+    sendMail:mail=>transport.sendMail({from:`${fromName} <${fromAddress}>`,replyTo,...mail}),
+    verify:()=>transport.verify(),
+    kind:'google-relay',
+    sender:fromAddress
+  };
+}
+
 async function createSmtpTransportFromEnv(env=process.env){
   if(!smtpConfigured(env))throw new Error('missing_smtp_config');
   const nodemailer=await import('nodemailer');
@@ -78,7 +104,10 @@ async function createSmtpTransportFromEnv(env=process.env){
   return {sendMail:mail=>transport.sendMail({from:env.SMTP_FROM,...mail}),verify:()=>transport.verify(),kind:'smtp'};
 }
 async function createMailTransportFromEnv(env=process.env,options={}){
-  return selectedTransport(env)==='graph'?createGraphTransportFromEnv(env,options):createSmtpTransportFromEnv(env);
+  const selected=selectedTransport(env);
+  if(selected==='graph')return createGraphTransportFromEnv(env,options);
+  if(selected==='google-relay')return createGoogleRelayTransportFromEnv(env,options);
+  return createSmtpTransportFromEnv(env);
 }
 
 export async function createSmtpSenderFromEnv(env=process.env,options={}){
