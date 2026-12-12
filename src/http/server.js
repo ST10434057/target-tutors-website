@@ -38,7 +38,14 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const configuredFrameAncestors=String(env.FRAME_ANCESTORS||'').trim();
   const frameAncestors=configuredFrameAncestors ? configuredFrameAncestors.split(/[\s,]+/).filter(Boolean) : [];
   if(!mfaSender)mfaSender=production?await createSmtpSenderFromEnv(env):async()=>{};
-  const db=store || (env.DB_DRIVER==='mariadb'?await MariaDbStore.fromEnv(env):new MemoryStore());
+  let db=store;
+  if(!db){
+    const driver=String(env.DB_DRIVER||(production?'sqlite':'memory')).toLowerCase();
+    if(driver==='mariadb')db=await MariaDbStore.fromEnv(env);
+    else if(driver==='sqlite'){const {SqliteStore}=await import('../store/sqlite.js');db=SqliteStore.fromEnv(env);}
+    else if(driver==='memory')db=new MemoryStore();
+    else throw new Error('unsupported_db_driver');
+  }
   const hasSmtp=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD'].every(k=>env[k]);
   const agreementMailer=hasSmtp?await createAgreementMailerFromEnv(env):null;
   const documentRoot=env.PROTECTED_DOCUMENT_ROOT||path.resolve(process.cwd(),'private','target-tutors-documents');
@@ -59,7 +66,7 @@ export async function createApp({env=process.env,store,mfaSender}={}){
   const server=http.createServer(async(req,res)=>{
     try{
       setBaseHeaders(res,production,frameAncestors); const u=new URL(req.url,base); const pathname=decodeURIComponent(u.pathname);
-      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.14'});
+      if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true,service:'target-tutors',version:'6.0.15',storage:db.storageKind||'memory'});
       if(req.method==='GET'&&pathname==='/api/public/config')return json(res,200,{preview:false,brand:'Target Tutors'});
       if(req.method==='GET'&&pathname==='/api/public/agreement-template')return json(res,200,{version:AGREEMENT_VERSION,documentSha256:AGREEMENT_DOCUMENT_SHA256,title:'Target Tutors Parent and Student Agreement 2026',sourceText:AGREEMENT_SOURCE_TEXT});
       if(req.method==='POST'&&pathname==='/api/public/agreements/sign'){

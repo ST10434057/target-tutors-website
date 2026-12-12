@@ -13,7 +13,7 @@ import { createSignedPublicAgreement } from '../agreements/public-service.js';
 import { AGREEMENT_VERSION, AGREEMENT_DOCUMENT_SHA256, AGREEMENT_SOURCE_TEXT } from '../agreements/template.js';
 import { readProtectedDocument } from '../documents/storage.js';
 
-const VERSION = '6.0.14';
+const VERSION = '6.0.15';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.resolve(here, '../../public');
 const siteRoot = path.join(publicRoot, 'site');
@@ -99,7 +99,16 @@ function decodedPathname(u) {
 export async function createWebsiteApp({ env = process.env, store } = {}) {
   const production = env.NODE_ENV === 'production';
   const base = env.APP_BASE_URL || 'http://127.0.0.1:3000';
-  const db = store || (env.DB_DRIVER === 'mariadb' ? await MariaDbStore.fromEnv(env) : new MemoryStore());
+  let db = store;
+  if (!db) {
+    const driver = String(env.DB_DRIVER || (production ? 'sqlite' : 'memory')).toLowerCase();
+    if (driver === 'mariadb') db = await MariaDbStore.fromEnv(env);
+    else if (driver === 'sqlite') {
+      const { SqliteStore } = await import('../store/sqlite.js');
+      db = SqliteStore.fromEnv(env);
+    } else if (driver === 'memory') db = new MemoryStore();
+    else throw new Error('unsupported_db_driver');
+  }
   const publicLimiter = new SlidingWindowLimiter({ windowMs: 10 * 60 * 1000, max: 50 });
   const hasMail = hasEmailTransportConfig(env);
 
@@ -125,7 +134,7 @@ export async function createWebsiteApp({ env = process.env, store } = {}) {
 
       if (isRead && pathname === '/health') {
         if (head) { res.writeHead(200, { 'cache-control': 'no-store' }); return res.end(); }
-        return json(res, 200, { ok: true, service: 'target-tutors-website', version: VERSION });
+        return json(res, 200, { ok: true, service: 'target-tutors-website', version: VERSION, storage: db.storageKind || 'memory' });
       }
       if (req.method === 'GET' && pathname === '/api/public/config') {
         return json(res, 200, { brand: 'Target Tutors', websiteOnly: true, version: VERSION });
