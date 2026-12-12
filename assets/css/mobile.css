@@ -1,0 +1,57 @@
+/* Dedicated phone/tablet presentation for Target Tutors */
+@media(max-width:1120px){
+  .header-contact{display:none}
+  .brand-wrap{min-height:78px}
+  .brand img{height:58px}
+  .menu-btn{display:block}
+  .nav-ribbon{position:absolute;left:0;right:0;top:78px;box-shadow:0 18px 40px rgba(35,20,18,.20)}
+  .nav-ribbon .container{width:100%}
+  .main-nav{display:none;grid-template-columns:1fr;padding:8px 14px 16px;max-height:calc(100vh - 78px);overflow:auto}
+  .main-nav.open{display:grid}
+  .main-nav a{min-height:48px;justify-content:flex-start;text-align:left;padding:12px 14px;border-radius:10px;font-size:.92rem}
+  .main-nav a.active:after{display:none}
+  .main-nav .nav-cta{margin:6px 0 0;background:rgba(0,0,0,.10);color:#fff;justify-content:flex-start;border-radius:10px;min-height:48px}
+  .grid-4,.grid-3{grid-template-columns:repeat(2,1fr)}
+  .footer-grid{grid-template-columns:1fr 1fr}.footer-grid>div:first-child{grid-column:1/-1}
+}
+@media(max-width:760px){
+  html,body{overflow-x:hidden}
+  .container{width:min(var(--max),calc(100% - 28px))}
+  .topline{display:none}
+  .site-header{top:0}
+  .brand-wrap{min-height:72px}
+  .brand img{height:52px;max-width:245px}
+  .nav-ribbon{top:72px}
+  .hero{min-height:560px;background-position:56% center}
+  .hero:after{width:260px;height:260px;border-width:46px;right:-95px;bottom:-95px}
+  .hero .container{padding:76px 0 60px}
+  .hero-copy{max-width:100%}
+  .hero h1{font-size:clamp(3rem,16vw,4.5rem);max-width:10ch}
+  .hero p{font-size:1rem;max-width:35ch}
+  .hero-actions{display:grid;grid-template-columns:1fr;gap:10px}
+  .hero-actions .btn{width:100%;min-height:50px}
+  .section{padding:58px 0}.section-head{display:block}.section-head p{margin-top:14px}
+  .section-head h2,.page-hero h1{font-size:clamp(2.2rem,11vw,3.25rem)}
+  .grid-4,.grid-3,.grid-2,.progress-grid,.form-grid,.checks,.footer-grid{grid-template-columns:1fr}
+  .field.full,.footer-grid>div:first-child{grid-column:auto}
+  .card,.content-card,.form-card,.progress-card{border-radius:18px;padding:21px}
+  .note-panel{border-radius:18px;padding:23px}
+  .page-hero{padding:50px 0 38px}
+  .form-actions{display:grid;grid-template-columns:1fr}.form-actions .btn{width:100%;min-height:50px}
+  .rate-table-wrap{margin-right:-4px}.rate-table-wrap:after{content:"";display:block;width:1px;height:1px}
+  table{min-width:650px}
+  th,td{padding:11px 12px;font-size:.88rem}
+  .footer{padding-top:38px}
+  .menu-btn{width:44px;height:44px}
+}
+@media(max-width:430px){
+  .container{width:calc(100% - 22px)}
+  .brand img{height:47px;max-width:220px}
+  .hero{min-height:525px;background-position:52% center}
+  .hero h1{font-size:3.05rem}
+  .kicker{font-size:.69rem;letter-spacing:.11em}
+  .page-hero p{font-size:.95rem}
+  .card,.content-card,.form-card{padding:18px}
+  .main-nav{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}

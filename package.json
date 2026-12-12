@@ -1,0 +1,13 @@
+{
+  "name": "target-tutors-website",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Target Tutors Node.js website for Plesk Passenger",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

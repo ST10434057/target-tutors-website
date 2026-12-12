@@ -1,0 +1,3 @@
+Options -Indexes
+# Intentionally no index.html here.
+# Plesk/Passenger forwards requests to app.js, and Node serves the website from ../site.
