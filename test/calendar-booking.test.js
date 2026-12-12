@@ -20,7 +20,8 @@ test('availability slot engine marks booked and blocked windows without leaking 
   assert.throws(()=>validateWeeklyRule({dayOfWeek:1,startTime:'18:00',endTime:'14:00'}),/invalid_availability_window/);
 });
 
-test('parent sees assigned tutor availability, only generic busy slots, and can book a free slot',async()=>withApp(async({store,base})=>{
+test('parent request is privacy-safe, held pending, and appears on calendars only after HQ approval',async()=>withApp(async({store,base})=>{
+  const hq=await store.createUser({id:'hq1',role:'hq',email:'hq@example.test',passwordHash:passwordHash('StrongPass!123'),status:'active'});
   const p1=await store.createUser({id:'p1',role:'parent',email:'p1@example.test',passwordHash:passwordHash('StrongPass!123'),status:'active'});
   const p2=await store.createUser({id:'p2',role:'parent',email:'p2@example.test',passwordHash:passwordHash('StrongPass!123'),status:'active'});
   const tutor=await store.createUser({id:'t1',role:'tutor',email:'tutor@example.test',passwordHash:passwordHash('StrongPass!123'),status:'active',displayName:'Tutor One'});
@@ -31,13 +32,17 @@ test('parent sees assigned tutor availability, only generic busy slots, and can 
   await store.createAssignment({id:'a2',tutorUserId:tutor.id,learnerId:l2.id,subject:'Mathematics'});
   await store.saveAvailabilityRule({id:'r1',tutorUserId:tutor.id,dayOfWeek:1,startTime:'14:00',endTime:'18:00',slotMinutes:60});
   await store.createLesson({id:'private-booking',learnerId:l2.id,tutorUserId:tutor.id,subject:'Mathematics',startAt:'2026-09-14T13:00:00.000Z',endAt:'2026-09-14T14:00:00.000Z',status:'scheduled'});
-  const ps=await session(store,p1),ss=await session(store,student);
+  const ps=await session(store,p1),ss=await session(store,student),hs=await session(store,hq);
   let x=await call(base,ps,'/api/booking/tutors?learnerId=l1');assert.equal(x.r.status,200);assert.deepEqual(x.data.tutors.map(t=>t.tutorUserId),['t1']);
   x=await call(base,ps,'/api/booking/availability?learnerId=l1&tutorUserId=t1&from=2026-09-14T10%3A00%3A00.000Z&to=2026-09-14T17%3A00%3A00.000Z&duration=60');assert.equal(x.r.status,200);const busy=x.data.slots.find(s=>s.startAt==='2026-09-14T13:00:00.000Z');assert.equal(busy.status,'busy');assert.equal(busy.available,false);assert.equal('learnerId' in busy,false);assert.equal('subject' in busy,false);assert.equal(JSON.stringify(x.data).includes('Private'),false);
   const free=x.data.slots.find(s=>s.available&&s.startAt==='2026-09-14T14:00:00.000Z');assert.ok(free);
-  x=await call(base,ps,'/api/bookings',{method:'POST',body:{learnerId:'l1',tutorUserId:'t1',subject:'Mathematics',startAt:free.startAt,durationMinutes:60,mode:'online'}});assert.equal(x.r.status,201);assert.equal(x.data.lesson.bookingSource,'parent');
+  x=await call(base,ps,'/api/bookings',{method:'POST',body:{learnerId:'l1',tutorUserId:'t1',subject:'Mathematics',startAt:free.startAt,durationMinutes:60,mode:'online'}});assert.equal(x.r.status,201);assert.equal(x.data.request.status,'pending');const requestId=x.data.request.id;
+  x=await call(base,ss,'/api/calendar?from=2026-09-14T10%3A00%3A00.000Z&to=2026-09-15T17%3A00%3A00.000Z');assert.equal(x.r.status,200);assert.equal(x.data.events.some(e=>e.learnerId==='l1'),false);
+  x=await call(base,ps,'/api/booking/availability?learnerId=l1&tutorUserId=t1&from=2026-09-14T10%3A00%3A00.000Z&to=2026-09-14T17%3A00%3A00.000Z&duration=60');const held=x.data.slots.find(s=>s.startAt===free.startAt);assert.equal(held.available,false);assert.equal(JSON.stringify(x.data).includes('Alice'),false);
   x=await call(base,ps,'/api/bookings',{method:'POST',body:{learnerId:'l1',tutorUserId:'t1',subject:'Mathematics',startAt:free.startAt,durationMinutes:60}});assert.equal(x.r.status,409);
-  x=await call(base,ss,'/api/calendar?from=2026-09-14T10%3A00%3A00.000Z&to=2026-09-15T17%3A00%3A00.000Z');assert.equal(x.r.status,200);assert.equal(x.data.events.some(e=>e.learnerId==='l2'),false);assert.equal(x.data.events.some(e=>e.learnerId==='l1'),true);
+  x=await call(base,hs,'/api/hq/booking-requests');assert.equal(x.r.status,200);assert.equal(x.data.requests.some(r=>r.id===requestId&&r.status==='pending'),true);
+  x=await call(base,hs,`/api/hq/booking-requests/${requestId}/decision`,{method:'POST',body:{approved:true}});assert.equal(x.r.status,200);assert.equal(x.data.request.status,'approved');assert.equal(x.data.lesson.bookingSource,'parent');
+  x=await call(base,ss,'/api/calendar?from=2026-09-14T10%3A00%3A00.000Z&to=2026-09-15T17%3A00%3A00.000Z');assert.equal(x.r.status,200);assert.equal(x.data.events.some(e=>e.learnerId==='l1'&&e.status==='scheduled'),true);assert.equal(x.data.events.some(e=>e.learnerId==='l2'),false);
   x=await call(base,ps,'/api/tutor/availability/rules',{method:'POST',body:{dayOfWeek:2,startTime:'14:00',endTime:'18:00',slotMinutes:60}});assert.equal(x.r.status,403);
 }));
 

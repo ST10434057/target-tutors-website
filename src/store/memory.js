@@ -1,6 +1,6 @@
 import { randomToken } from '../security/crypto.js';
 export class MemoryStore {
-  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.availabilityRules=[];this.availabilityBlocks=[];this.mfaChallenges=new Map();this.audit=[];}
+  constructor(){this.users=[];this.sessions=[];this.learners=[];this.assignments=[];this.lessons=[];this.highlights=[];this.payments=[];this.ledger=[];this.agreements=[];this.documents=[];this.assessments=[];this.reports=[];this.packages=[];this.applications=[];this.contacts=[];this.availabilityRules=[];this.availabilityBlocks=[];this.bookingRequests=[];this.mfaChallenges=new Map();this.audit=[];}
   async findUserByEmail(email){return this.users.find(u=>u.email.toLowerCase()===String(email).trim().toLowerCase())||null;}
   async findUserById(id){return this.users.find(u=>u.id===id)||null;}
   async listUsers(){return this.users.map(({passwordHash,...u})=>u);}
@@ -20,6 +20,12 @@ export class MemoryStore {
   async createLesson(row){const x={id:row.id||randomToken(12),status:'scheduled',...row,createdAt:Date.now()};this.lessons.push(x);return x;}
   async getLesson(id){return this.lessons.find(x=>x.id===id)||null;}
   async updateLesson(id,patch){const i=this.lessons.findIndex(x=>x.id===id);if(i<0)return null;this.lessons[i]={...this.lessons[i],...patch,updatedAt:Date.now()};return this.lessons[i];}
+  async listBookingRequests(actor){if(actor.role==='hq')return [...this.bookingRequests].sort((a,b)=>b.requestedAt-a.requestedAt);if(actor.role==='parent')return this.bookingRequests.filter(x=>x.parentUserId===actor.userId).sort((a,b)=>b.requestedAt-a.requestedAt);return[];}
+  async getBookingRequest(id){return this.bookingRequests.find(x=>x.id===id)||null;}
+  async listPendingBookingRequestsForTutor(tutorUserId,{from,to}={}){return this.bookingRequests.filter(x=>x.tutorUserId===tutorUserId&&x.status==='pending'&&(!from||new Date(x.endAt)>new Date(from))&&(!to||new Date(x.startAt)<new Date(to)));}
+  async createBookingRequest(row){const start=new Date(row.startAt),end=new Date(row.endAt);const overlap=(a,b,c,d)=>new Date(a)<new Date(d)&&new Date(c)<new Date(b);const clashLesson=this.lessons.find(x=>x.status==='scheduled'&&(x.tutorUserId===row.tutorUserId||x.learnerId===row.learnerId)&&overlap(row.startAt,row.endAt,x.startAt,x.endAt));const clashRequest=this.bookingRequests.find(x=>x.status==='pending'&&(x.tutorUserId===row.tutorUserId||x.learnerId===row.learnerId)&&overlap(row.startAt,row.endAt,x.startAt,x.endAt));if(clashLesson||clashRequest)throw Object.assign(new Error('slot_not_available'),{status:409});const x={id:row.id||randomToken(12),status:'pending',requestedAt:Date.now(),...row};this.bookingRequests.push(x);return x;}
+  async updateBookingRequest(id,patch){const i=this.bookingRequests.findIndex(x=>x.id===id);if(i<0)return null;this.bookingRequests[i]={...this.bookingRequests[i],...patch};return this.bookingRequests[i];}
+  async approveBookingRequest(id,{approvedBy}){const req=await this.getBookingRequest(id);if(!req)throw Object.assign(new Error('not_found'),{status:404});if(req.status!=='pending')throw Object.assign(new Error('request_already_decided'),{status:409});const lesson=await this.createLesson({id:randomToken(12),learnerId:req.learnerId,tutorUserId:req.tutorUserId,subject:req.subject,startAt:req.startAt,endAt:req.endAt,status:'scheduled',bookingSource:'parent',mode:req.mode||'online',meetingNote:req.note||''});const request=await this.updateBookingRequest(id,{status:'approved',decidedAt:Date.now(),decidedBy:approvedBy,lessonId:lesson.id});return{request,lesson};}
   async listHighlights(actor){return this.highlights.filter(h=>actor.role==='hq'||h.clientUserId===actor.userId).sort((a,b)=>b.createdAt-a.createdAt);}
   async getHighlight(id){return this.highlights.find(x=>x.id===id)||null;}
   async saveHighlight(h){const i=this.highlights.findIndex(x=>x.id===h.id);if(i<0)this.highlights.push(h);else this.highlights[i]=h;return h;}
